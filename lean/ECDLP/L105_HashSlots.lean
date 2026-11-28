@@ -79,13 +79,15 @@ def hornerSlot {n : ℕ} (k : HashHornerSlotKind)
 def hashCoeffSlot {n : ℕ} (j : Fin (2 * n + 2)) : HashSlot n :=
   Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl j))))
 
+/-- One of the two final public HASH constants. -/
+def hashPublicSlot {n : ℕ} (i : Fin 2) : HashSlot n :=
+  Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))
+
 /-- Public HASH bound Y. -/
-def hashYSlot {n : ℕ} : HashSlot n :=
-  Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr 0)))
+def hashYSlot {n : ℕ} : HashSlot n := hashPublicSlot ⟨0, by decide⟩
 
 /-- Public field prime p. -/
-def hashPSlot {n : ℕ} : HashSlot n :=
-  Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr 1)))
+def hashPSlot {n : ℕ} : HashSlot n := hashPublicSlot ⟨1, by decide⟩
 
 /-- Embedding of an old identity. -/
 def oldCn {n : ℕ} (c : Cn n) : HashCn n := Sum.inl c
