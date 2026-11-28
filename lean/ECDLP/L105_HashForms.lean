@@ -116,7 +116,8 @@ def hashSlotList {n : ℕ} (sg : Fin (n + 1) → Sg) : HashCn n → List (HashSl
   | Sum.inl c =>
       match c with
       | .uEq i =>
-          [oldSlot (.v (.x i)), oldSlot (.v (.qc i)), oldSlot (.u i), hashPSlot]
+          [oldSlot (.v (.x i)), oldSlot (.v (.qc i)), oldSlot (.u i),
+           oldSlot (.cst .one), hashPSlot]
       | .curve i =>
           [curveSlot .r3 i, oldSlot (.cst .cb), curveSlot .ry i,
            hashPSlot, curveSlot .q4 i, oldSlot (.cst .one)]
@@ -130,11 +131,12 @@ def hashSlotList {n : ℕ} (sg : Fin (n + 1) → Sg) : HashCn n → List (HashSl
           [oldSlot (.u i), curveSlot .r2Slack i, oldSlot (.cst .one), hashPSlot]
       | .r2Mul =>
           [oldSlot (.u i), oldSlot (.v (.x i)), hashPSlot,
-           curveSlot .q3 i, curveSlot .r3 i]
+           curveSlot .q3 i, curveSlot .r3 i, oldSlot (.cst .one)]
       | .r3Range =>
           [curveSlot .r3 i, curveSlot .r3Slack i, oldSlot (.cst .one), hashPSlot]
       | .y2 =>
-          [oldSlot (.v (.y i)), hashPSlot, curveSlot .qy i, curveSlot .ry i]
+          [oldSlot (.v (.y i)), hashPSlot, curveSlot .qy i,
+           curveSlot .ry i, oldSlot (.cst .one)]
       | .ryRange =>
           [curveSlot .ry i, curveSlot .rySlack i, oldSlot (.cst .one), hashPSlot]
   | Sum.inr (Sum.inr (Sum.inr (k, i, j))) =>
