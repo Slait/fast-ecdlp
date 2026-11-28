@@ -67,6 +67,8 @@ example : ∀ m : ℕ, type_of% (ECDLP.subexponentialRate m) := ECDLP.L104R.sube
 -- HASH network structure and form bounds (L105)
 #print axioms ECDLP.L105.hashSlotList_len
 #print axioms ECDLP.L105.hashForm_mass_le
+#print axioms ECDLP.L105.hashUsedS_sub
+#print axioms ECDLP.L105.hashCard_usedS_le9
 
 -- Statement audit examples (L105): lexLeast 2 decided in the kernel for p = 13
 #print axioms two_iff
