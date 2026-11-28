@@ -238,4 +238,62 @@ theorem hashForm_mass_le {n : ℕ} (sg : Fin (n + 1) → Sg) (c : HashCn n) :
               rcases hij with ⟨k, i, j⟩
               cases k <;> simp [hashForm, hashFormTerms, mass_mkF]
 
+/-- Legacy lifted terms use exactly the old support, mapped through oldSlot. -/
+theorem oldTerm_endpoints_mem {n : ℕ} (sg : Fin (n + 1) → Sg) (c : Cn n)
+    {e : HashTerm n} (he : e ∈ liftOldTerms (formL sg c)) :
+    e.2.1 ∈ (ECDLP.L63.slotList sg c).map oldSlot ∧
+      e.2.2 ∈ (ECDLP.L63.slotList sg c).map oldSlot := by
+  simp only [liftOldTerms, List.mem_map] at he
+  rcases he with ⟨e0, he0, rfl⟩
+  have hleft : e0.2.1 ∈ usedS (formF sg c) := by
+    change e0.2.1 ∈ usedS (mkF (formL sg c))
+    rw [ECDLP.L63.mem_usedS_mkF]
+    exact ⟨e0, he0, Or.inl rfl⟩
+  have hright : e0.2.2 ∈ usedS (formF sg c) := by
+    change e0.2.2 ∈ usedS (mkF (formL sg c))
+    rw [ECDLP.L63.mem_usedS_mkF]
+    exact ⟨e0, he0, Or.inr rfl⟩
+  constructor
+  · exact List.mem_map.2 ⟨e0.2.1, ECDLP.L63.usedS_sub sg c e0.2.1 hleft, rfl⟩
+  · exact List.mem_map.2 ⟨e0.2.2, ECDLP.L63.usedS_sub sg c e0.2.2 hright, rfl⟩
+
+/-- Every term endpoint is present in the explicit per-identity support list. -/
+theorem hashTerm_endpoints_mem {n : ℕ} (sg : Fin (n + 1) → Sg)
+    (c : HashCn n) {e : HashTerm n} (he : e ∈ hashFormTerms sg c) :
+    e.2.1 ∈ hashSlotList sg c ∧ e.2.2 ∈ hashSlotList sg c := by
+  cases c with
+  | inl c =>
+      cases c with
+      | uEq i => simp [hashFormTerms, hashSlotList] at he ⊢
+      | curve i => simp [hashFormTerms, hashSlotList] at he ⊢
+      | _ =>
+          change e ∈ liftOldTerms (formL sg c) at he
+          simpa [hashSlotList] using oldTerm_endpoints_mem sg c he
+  | inr rest =>
+      cases rest with
+      | inl i => simp [hashFormTerms, hashSlotList] at he ⊢
+      | inr rest =>
+          cases rest with
+          | inl ki =>
+              rcases ki with ⟨k, i⟩
+              cases k <;> simp [hashFormTerms, hashSlotList] at he ⊢
+          | inr hij =>
+              rcases hij with ⟨k, i, j⟩
+              cases k <;> simp [hashFormTerms, hashSlotList] at he ⊢
+
+/-- The explicit support list covers every slot read by the HASH form. -/
+theorem hashUsedS_sub {n : ℕ} (sg : Fin (n + 1) → Sg) (c : HashCn n)
+    {s : HashSlot n} (hs : s ∈ usedS (hashForm sg c)) :
+    s ∈ (hashSlotList sg c).toFinset := by
+  change s ∈ usedS (mkF (hashFormTerms sg c)) at hs
+  rw [ECDLP.L63.mem_usedS_mkF] at hs
+  rcases hs with ⟨e, he, hside⟩
+  rcases hside with hside | hside
+  · have hmem := (hashTerm_endpoints_mem sg c he).1
+    rw [hside] at hmem
+    exact List.mem_toFinset.2 hmem
+  · have hmem := (hashTerm_endpoints_mem sg c he).2
+    rw [hside] at hmem
+    exact List.mem_toFinset.2 hmem
+
 end ECDLP.L105
