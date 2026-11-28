@@ -296,4 +296,12 @@ theorem hashUsedS_sub {n : ℕ} (sg : Fin (n + 1) → Sg) (c : HashCn n)
     rw [hside] at hmem
     exact List.mem_toFinset.2 hmem
 
+/-- The HASH form has at most nine used slots, as required by the EdgeCore compiler. -/
+theorem hashCard_usedS_le9 {n : ℕ} (sg : Fin (n + 1) → Sg) (c : HashCn n) :
+    (usedS (hashForm sg c)).card ≤ 9 := by
+  refine (card_le_card (t := (hashSlotList sg c).toFinset) ?_).trans
+    ((List.toFinset_card_le _).trans (hashSlotList_len sg c))
+  intro s hs
+  exact hashUsedS_sub sg c hs
+
 end ECDLP.L105
