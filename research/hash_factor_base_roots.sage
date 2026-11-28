@@ -8,19 +8,20 @@ Input JSON:
   "coefficients": ["0x...", ...]   # low coefficient first, 48 entries
 }
 
-For each t in [0,Y), compute
-  G_t = gcd(h(X)-t, X^p-X).
+For each t in [0,Y), compute G_t = gcd(h(X)-t, X^p-X).
 The modular power is performed modulo h(X)-t, so all polynomials handled
 have degree at most 47. Since G_t divides the squarefree polynomial X^p-X,
 it is squarefree and splits completely into linear factors over F_p.
-The script factors only these small degree-<=47 polynomials, not one
-degree-(47Y) product.
+Only these small degree-<=47 polynomials are factored, not one degree-(47Y)
+product.
 
 This is the production-oriented Sage/FLINT implementation. It is not
 benchmarked on secp256k1 in the current environment.
 """
 import argparse
+import hashlib
 import json
+import secrets
 import time
 from sage.all import GF, PolynomialRing, ZZ
 
@@ -46,6 +47,28 @@ def poly_powmod(base, exponent, modulus):
     return out
 
 
+def sample_hash_coefficients(p, seed):
+    """48 independent uniform field elements via SHAKE-256 + rejection."""
+    p = ZZ(p)
+    bits = int(p.nbits())
+    width = (bits + 7) // 8
+    mask = (1 << bits) - 1
+    stream = hashlib.shake_256(b"W-HASH-PD2-HASH-v1" + seed)
+    buf_len = 48 * width * 2
+    buf = stream.digest(buf_len)
+    offset = 0
+    coeffs = []
+    while len(coeffs) < 48:
+        if offset + width > len(buf):
+            buf_len *= 2
+            buf = stream.digest(buf_len)
+        value = int.from_bytes(buf[offset:offset + width], "big") & mask
+        offset += width
+        if value < p:
+            coeffs.append(ZZ(value))
+    return coeffs
+
+
 def build_hash_seed_roots(p, coefficients, Y):
     if not p.is_prime():
         raise ValueError("p must be prime")
@@ -58,8 +81,8 @@ def build_hash_seed_roots(p, coefficients, Y):
     R = PolynomialRing(K, "X")
     X = R.gen()
     h = R([K(c) for c in coefficients])
-    if h.is_zero() or h.degree() > 47:
-        raise ValueError("invalid HASH polynomial")
+    if h.is_zero() or h.degree() < 1 or h.degree() > 47:
+        raise ValueError("HASH polynomial must be nonconstant with degree <= 47")
 
     roots = []
     total_gcd_degree = 0
@@ -121,13 +144,47 @@ def build_curve_factor_base(roots, p, curve_b=7):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("config", help="JSON with p, Y and 48 HASH coefficients")
+    parser.add_argument("config", nargs="?", help="JSON with p, Y and 48 HASH coefficients")
+    parser.add_argument("--new-config-out", default=None,
+                        help="sample and save a fresh public degree-47 HASH polynomial")
+    parser.add_argument("--p", default="0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F")
+    parser.add_argument("--Y", type=int, default=10821)
+    parser.add_argument("--seed-hex", default=None,
+                        help="optional 32-byte reproducibility seed for --new-config-out")
     parser.add_argument("--out", default="hash_factor_base.json")
     parser.add_argument("--curve-b", default="7")
-    parser.add_argument("--max-seeds", type=int, default=None,
-                        help="reject a HASH whose seed count exceeds this good-hash cap")
+    parser.add_argument("--max-seeds", type=int, default=-1,
+                        help="good-hash cap on curve factor-base size; default Y, 0 disables")
     args = parser.parse_args()
 
+    if args.new_config_out is not None:
+        p = parse_integer(args.p)
+        Y = ZZ(args.Y)
+        seed = bytes.fromhex(args.seed_hex) if args.seed_hex else secrets.token_bytes(32)
+        if len(seed) != 32:
+            raise ValueError("seed must contain exactly 32 bytes")
+        coefficients = sample_hash_coefficients(p, seed)
+        cfg = {
+            "p": str(p),
+            "Y": int(Y),
+            "seed_hex": seed.hex(),
+            "hash_id": "W-HASH-PD2-HASH-v1",
+            "coefficients": [str(c) for c in coefficients],
+        }
+        with open(args.new_config_out, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+            f.write("\n")
+        print(json.dumps({
+            "config": args.new_config_out,
+            "seed_hex": seed.hex(),
+            "coefficient_count": len(coefficients),
+            "coefficient_width_bits": int(p.nbits()),
+            "Y": int(Y),
+        }, indent=2))
+        return
+
+    if args.config is None:
+        parser.error("provide config or --new-config-out")
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = json.load(f)
     p = parse_integer(cfg["p"])
@@ -136,12 +193,13 @@ def main():
     curve_b = parse_integer(args.curve_b)
 
     roots, root_stats = build_hash_seed_roots(p, coefficients, Y)
-    if args.max_seeds is not None and len(roots) > args.max_seeds:
-        raise SystemExit(
-            "HASH rejected: seed count %d exceeds good-hash cap %d"
-            % (len(roots), args.max_seeds)
-        )
     table, curve_stats = build_curve_factor_base(roots, p, curve_b)
+    cap = Y if args.max_seeds < 0 else args.max_seeds
+    if cap > 0 and len(table) > cap:
+        raise SystemExit(
+            "HASH rejected: curve factor-base size %d exceeds good-hash cap %d"
+            % (len(table), cap)
+        )
 
     result = {
         "p": str(p),
