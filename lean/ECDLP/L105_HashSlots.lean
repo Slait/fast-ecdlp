@@ -73,7 +73,7 @@ def curveSlot {n : ℕ} (k : HashCurveSlotKind) (i : Fin (n + 1)) : HashSlot n :
 /-- One of the three Horner slots at point i and step j. -/
 def hornerSlot {n : ℕ} (k : HashHornerSlotKind)
     (i : Fin (n + 1)) (j : Fin (2 * n + 1)) : HashSlot n :=
-  Sum.inr (Sum.inr (Sum.inr (Sum.inl (k, i, j))))
+  Sum.inr (Sum.inr (Sum.inr (k, i, j)))
 
 /-- Public coefficient a_j, with coefficients indexed low-to-high. -/
 def hashCoeffSlot {n : ℕ} (j : Fin (2 * n + 2)) : HashSlot n :=
