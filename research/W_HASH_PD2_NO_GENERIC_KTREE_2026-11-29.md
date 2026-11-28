@@ -19,7 +19,7 @@ McGuire and Mueller, "A New Index Calculus Algorithm for the Elliptic Curve Disc
 - the relation probability is approximately 2^(m-1) s^m/(p m!);
 - for m≪s and s≥(m-2)log2(p), the total expected complexity is O(p).
 
-For W-HASH, m=24, p≈2^256, and the full signed factor-base size is approximately s≈Y=10,821. The condition s≥22*256=5,632 holds. The corresponding generic sum-in-factor-base search is therefore on the O(2^256) scale, not below BSGS 2^128. The current toy sorted_edgecore_index_counter_toy.py is exactly a DFS/reference realization of this family, with repeated DFS per prefix. It must remain a toy verifier and must not be promoted as the production restricted counter.
+For W-HASH, m=24, p≈2^256, and the full signed factor-base size is approximately s≈Y=10,821. The expected x-seed table is about 5,416 in the observed sample, which corresponds to about 10,832 signed curve points (at most 2Y=21,642 under the Y cap). Thus the paper's condition s≥22*256=5,632 holds for the observed sample and is expected for a typical good hash. The corresponding generic sum-in-factor-base search is therefore on the O(2^256) scale, not below BSGS 2^128. The current toy sorted_edgecore_index_counter_toy.py is exactly a DFS/reference realization of this family, with repeated DFS per prefix. It must remain a toy verifier and must not be promoted as the production restricted counter.
 
 The same paper's Semaev/Groebner route is estimated at O(p^(ω-ω/m)); for m=24 and ω=3 this is p^2.875, worse still. Its experiments use m=3 and m=4 and note practical m up to about 10.
 
