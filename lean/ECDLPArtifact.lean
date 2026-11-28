@@ -5,6 +5,7 @@ import ECDLP.L35_Challenge
 import ECDLP.L105_Examples
 import ECDLP.L105_HashSlots
 import ECDLP.L105_HashForms
+import ECDLP.L105_HashPad
 import ECDLP.L30_Step
 import ECDLP.L30_Chain
 import ECDLP.L30_Final
