@@ -102,3 +102,62 @@ For secp256k1 p>7, r3+7-ry2 is in [-(p-1),p+6], so if divisible by p it is eithe
 This adds five forms and eight slots per point. Preferred m=24 totals are **2,825 identities / 4,224 slots / 513-bit slots**. No x^2<=p premise is required. The old curve QEq theorem is replaced by a modular curve witness iff theorem; addition QEq conditions retain their old O,N bounds.
 
 Arithmetic reference artifact: hash_curve_modular_gadget.py. Exhaustive small-field checks are recorded in W_HASH_PD2_MODULAR_CURVE_GADGET.md. Lean integration remains OPEN.
+
+
+## 9. Correction: complete preferred 513-bit slot and identity types
+
+The type list in Section 1 was incomplete for the preferred modular-residue curve gadget in Section 8: it omitted the **eight new curve slots per point**. The 4,032-slot count in Section 4 belongs to the earlier 769-bit full-field quotient design. It is not the preferred 513-bit design's final count.
+
+For each point i, reuse the old slots:
+- old u_i as r2_i = x_i^2 mod p;
+- old qc_i as q2_i = floor(x_i^2/p);
+- old uEq_i as x_i^2 - p*q2_i - r2_i = 0;
+- old curve_i as r3_i + 7 - ry_i - p*q4_i = 0.
+
+Add these eight curve slots:
+1. s2_i (slack for r2_i < p);
+2. q3_i;
+3. r3_i;
+4. s3_i (slack for r3_i < p);
+5. qy_i;
+6. ry_i;
+7. sy_i (slack for ry_i < p);
+8. q4_i.
+
+Add five curve identities per point:
+- r2_i + s2_i + 1 - p = 0;
+- r2_i*x_i - p*q3_i - r3_i = 0;
+- r3_i + s3_i + 1 - p = 0;
+- y_i^2 - p*qy_i - ry_i = 0;
+- ry_i + sy_i + 1 - p = 0.
+
+The old uEq and curve identities are **redefined**, not retained in their old form. The nonnegative quotient q4_i is forced to 0 or 1 by the interval for r3_i+7-ry_i, as in Section 8.
+
+The complete finite types for n=m-1 are therefore:
+- HashSlot: old Slot n, n gap slots, 8(n+1) modular-curve slots, 3(n+1)(2n+1) Horner slots, 2n+2 coefficient slots, and two public slots Y,p;
+- HashCn: old Cn n, n gap identities, 5(n+1) modular-curve identities, and 2(n+1)(2n+1) Horner identities.
+
+Using |Slot n|=24n+23 and |Cn n|=18n+12 gives:
+\[
+|HashSlot_n|=(24n+23)+n+8(n+1)+3(n+1)(2n+1)+(2n+2)+2
+=6n^2+44n+38,
+\]
+\[
+|HashCn_n|=(18n+12)+n+5(n+1)+2(n+1)(2n+1)
+=4n^2+30n+19.
+\]
+At m=24 (n=23), the exact totals are **4,224 slots and 2,825 identities**, matching W_HASH_PD2_SORTED_CLOSURE.md.
+
+The branch now contains the structural Lean module lean/ECDLP/L105_HashSlots.lean with these finite types, embedding functions, and cardinality statements. It is imported by ECDLPArtifact.lean and its two cardinality theorems are listed in Verify.lean. This is a structural layer only; the form semantics, HashEdgeCoreF, HashZc bridge, and engine cost theorem are still open. CI compilation has not yet been run for this branch.
+
+## 10. Exact factor-base construction by small HASH fibers
+
+Instead of constructing one degree-(47Y) product polynomial and factoring it, process each public HASH fiber separately. For t=0,...,Y-1 set
+\[
+f_t(X)=h(X)-t,\qquad g_t(X)=\gcd(f_t(X),X^p-X).
+\]
+Compute X^p mod f_t by binary polynomial modular exponentiation, then take the gcd. Since X^p-X is squarefree and is the product of X-x for all x in F_p, g_t is exactly the squarefree product of the roots x with h(x)=t. Its degree is at most 47 and it splits completely over F_p. Factor only these degree-<=47 polynomials, collect their roots, test x^3+7 for quadratic residuosity, and lift each surviving x to the canonical y representative.
+
+The production-oriented Sage/FLINT script is research/hash_factor_base_roots.sage. It also samples and saves 48 uniform field coefficients using a 32-byte seed and SHAKE-256 rejection sampling, so the public HASH can be reproduced. The factor-base cap defaults to Y, which is required for the 14-bit index and 361-prefix-query envelope; hashes exceeding the cap are rejected and resampled.
+
+The independent pure-Python small-field referee is research/test_hash_factor_base_roots.py. It checked 50 random cases over p in {11,13,17,101,139}, with polynomial degree up to 47: all 871 returned HASH roots matched direct evaluation, and all 438 lifted curve points matched direct curve testing. The test-only root extraction scans the small field; the Sage production script factors each small gcd. No secp256k1 timing is claimed.
