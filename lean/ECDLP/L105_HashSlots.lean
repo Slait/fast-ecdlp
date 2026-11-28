@@ -81,7 +81,7 @@ def hashCoeffSlot {n : ℕ} (j : Fin (2 * n + 2)) : HashSlot n :=
 
 /-- One of the two final public HASH constants. -/
 def hashPublicSlot {n : ℕ} (i : Fin 2) : HashSlot n :=
-  Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))
+  Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))
 
 /-- Public HASH bound Y. -/
 def hashYSlot {n : ℕ} : HashSlot n := hashPublicSlot ⟨0, by decide⟩
