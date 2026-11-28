@@ -85,3 +85,20 @@ Define HashGenSet to be sorted, distinct-x tuples satisfying curve membership, h
 8. Benchmark real restricted counter and prove finite cost.
 
 No Lean compilation or count-engine implementation is claimed here.
+
+## 8. Preferred 513-bit modular-residue curve gadget
+
+The 769-bit full-field curve quotient in Section 4 is valid but superseded. Retain the existing addition offset O=2p, N=4p+1, so cOp=2p^2<2^513.
+
+Per point:
+- reuse old u as r2=x^2 mod p;
+- reuse old qc as q2=floor(x^2/p), with its existing range gate;
+- reuse old uEq as x^2-p*q2-r2=0;
+- reuse old curve identity as r3+7-ry2-p*q4=0;
+- add r2+s2+1-p=0, r2*x-p*q3-r3=0, r3+s3+1-p=0, y^2-p*qy-ry2=0, ry2+sy2+1-p=0.
+
+For secp256k1 p>7, r3+7-ry2 is in [-(p-1),p+6], so if divisible by p it is either 0 or p. The nonnegative q4 slot is therefore uniquely 0 or 1, without a separate range gate.
+
+This adds five forms and eight slots per point. Preferred m=24 totals are **2,825 identities / 4,224 slots / 513-bit slots**. No x^2<=p premise is required. The old curve QEq theorem is replaced by a modular curve witness iff theorem; addition QEq conditions retain their old O,N bounds.
+
+Arithmetic reference artifact: hash_curve_modular_gadget.py. Exhaustive small-field checks are recorded in W_HASH_PD2_MODULAR_CURVE_GADGET.md. Lean integration remains OPEN.
