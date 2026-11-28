@@ -161,3 +161,39 @@ Compute X^p mod f_t by binary polynomial modular exponentiation, then take the g
 The production-oriented Sage/FLINT script is research/hash_factor_base_roots.sage. It also samples and saves 48 uniform field coefficients using a 32-byte seed and SHAKE-256 rejection sampling, so the public HASH can be reproduced. The factor-base cap defaults to Y, which is required for the 14-bit index and 361-prefix-query envelope; hashes exceeding the cap are rejected and resampled.
 
 The independent pure-Python small-field referee is research/test_hash_factor_base_roots.py. It checked 50 random cases over p in {11,13,17,101,139}, with polynomial degree up to 47: all 871 returned HASH roots matched direct evaluation, and all 438 lifted curve points matched direct curve testing. The test-only root extraction scans the small field; the Sage production script factors each small gcd. No secp256k1 timing is claimed.
+
+
+## 11. Explicit Lean form layer
+
+The branch now contains lean/ECDLP/L105_HashForms.lean. It defines the actual quadratic term lists for:
+- strict sorted gaps x_(i+1)-x_i-1-gap_i=0;
+- the two Horner equations per point/step, with j indexing coefficient a_j from high to low: the top step j=2n uses a_(2n+1) as its previous remainder, all other steps use r_(i,j+1), and the final remainder j=0 is bounded by Y while j>0 remainders are bounded by p;
+- the five extra modular-curve equations;
+- replacement modular versions of the old uEq and curve equations;
+- all other legacy identities lifted without changing coefficients.
+
+The module proves:
+- lifting a legacy form preserves its mass;
+- each explicit support list has length at most 9;
+- every term endpoint is contained in the support list;
+- the used-slot set of every HASH form has cardinality at most 9;
+- every HASH form has mass at most 6.
+
+These are the exact local bounds needed by the existing L63 EdgeCore compiler. The module is imported by ECDLPArtifact.lean, and Verify.lean audits hashForm_mass_le, hashUsedS_sub and hashCard_usedS_le9. The branch CI has not yet been run.
+
+## 12. Dimension-padding candidate for reusing the generic EdgeCore shape
+
+At m=24 (n=23), the corrected HASH types are close to the old L63 types at r=176:
+- |HashSlot_23|=4,224; |Slot_176|=24*176+23=4,247, a difference of 23;
+- |HashCn_23|=2,825; |Cn_176|=18*176+12=3,180, a difference of 355.
+
+Define padded finite types HashSlotPad = HashSlot_23 ⊕ Fin 23 and HashCnPad = HashCn_23 ⊕ Fin 355. Their cardinalities exactly match Slot_176 and Cn_176. The Lean module lean/ECDLP/L105_HashPad.lean proves both cardinality equalities and is imported into ECDLPArtifact/Verify.
+
+A count-preserving padding is available at the form level:
+- use 23 of the 355 extra identities to pin each added slot z_j by z_j * one = 0;
+- make the remaining 332 identities empty zero forms;
+- transport the padded finite types to Slot_176 and Cn_176 by fixed finite equivalences.
+
+The added pin forms have mass 1 and support 2; empty forms have mass/support 0. Thus the local mass<=6 and support<=9 bounds are preserved. This gives an exact dimension match to the generic L63 EdgeCore shape at r=176 and may let the existing frame/cluster compiler be reused rather than proving a wholly new network-size theorem.
+
+This is a **reuse candidate, not yet an engine integration proof**. Still required: construct and freeze explicit finite equivalences, prove the padded form family is transported without changing satisfying-assignment counts, construct the HASH-specific PEx/input frame and value bridge, and show the existing EdgeCoreF/ShapeDataF hypotheses apply to this custom family. The generic engine's finite exponent/cost remains far above any certified 2^25.18 break-even until a separate restricted-counter optimization is proved.
