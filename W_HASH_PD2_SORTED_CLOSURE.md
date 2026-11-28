@@ -172,7 +172,7 @@ The toy uses 9 x-seeds, 4-bit indices, one sign bit per point, and fixed q=2027:
 - 95/95 covered toy targets recovered;
 - zero incorrect witnesses.
 
-The exact target counts are precomputed only to verify the test; no witness list is precomputed or used by the prefix oracle. The test asserts every toy count is below q, so it does not test the production random-prime bad-divisor bound. It remains a tiny brute-force reference with literal in-memory lookup, not the production HASH-COUNT engine.
+The exact target counts are precomputed only to verify the test; no witness list is precomputed or used by the prefix oracle. A second check uses toy prime moduli q=2 and q=7 with D=1: q=2 recovers 52 targets and reports 43 root-zero inconclusive cases; q=7 recovers 85 and reports 10 inconclusive cases. Every nonzero-root path returns a valid witness, and every root-zero case has exact count divisible by q. This confirms that a zero root probe is inconclusive, not a no-solution proof. The fixed q=2027 test asserts every toy count is below q; the small-prime tests do not include production D=deepMult or the large admissible prime interval. The toy remains a tiny brute-force reference with literal in-memory lookup, not the production HASH-COUNT engine.
 
 ## 11. Counting-engine reuse and the real blocker
 
