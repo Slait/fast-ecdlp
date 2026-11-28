@@ -106,3 +106,32 @@ The existing EdgeCore engine theorem has exponent 4,808 with unspecified constan
 7. Obtain a finite measured/proved per-query cost and compare end-to-end against optimized BSGS/Kangaroo.
 
 No completed algorithm or practical speedup is claimed.
+
+
+## 7. Lean form layer added after the initial implementation report
+
+Added lean/ECDLP/L105_HashForms.lean and imported it into ECDLPArtifact.lean. It defines explicit quadratic term lists for sorted gaps, the degree-47 Horner recurrence/range, five modular curve equations, and the two replaced legacy identities (uEq and curve). Horner indices follow the schema: j=2n is the top step using a_(2n+1); subsequent steps use r_(j+1); j=0 is the final remainder and is bounded by Y, while intermediate remainders are bounded by p.
+
+The Lean layer proves:
+- legacy form lifting preserves mass;
+- explicit support-list length <=9;
+- every term endpoint is covered by the listed support;
+- used-slot cardinality <=9;
+- each HASH form mass <=6.
+
+Verify.lean now lists axioms for hashForm_mass_le, hashUsedS_sub, and hashCard_usedS_le9. This closes the local form/support budget needed by the generic EdgeCore compiler, subject to actual CI compilation. The module has not yet been compiled in the branch CI.
+
+## 8. New dimension-padding connection to generic L63 EdgeCore
+
+At m=24:
+- HashSlot_23 has 4,224 elements; old Slot_176 has 4,247, difference 23.
+- HashCn_23 has 2,825 identities; old Cn_176 has 3,180, difference 355.
+
+Added lean/ECDLP/L105_HashPad.lean proving exact cardinality equalities for HashSlot_23⊕Fin23 and HashCn_23⊕Fin355 against Slot_176 and Cn_176.
+
+Candidate count-preserving padding:
+- 23 extra identities pin the 23 extra slots to zero using one unary form z_j*one=0 each;
+- 332 remaining identities are empty zero forms.
+These additions preserve mass<=6 and support<=9. If fixed finite equivalences and the custom HASH PEx/frame/value bridge can be built, this may permit reuse of the generic L63 EdgeCore shape at r=176 instead of proving an unrelated network-size theorem.
+
+This is not yet a constructed EdgeCoreF or a proof that the generic frame compiler accepts the transported Hash family. It is an exact dimension match and a concrete next route for the integration.
