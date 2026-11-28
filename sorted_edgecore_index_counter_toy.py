@@ -180,6 +180,28 @@ def recover(target, table, p, a, m, width, q):
     return (indices, signs), calls, root
 
 
+def check_small_prime_moduli(counts, table, p, a, m, width, primes=(2, 7)):
+    """Show one-sided root behavior with toy primes; D=1 in this reference."""
+    results = []
+    for q in primes:
+        recovered = 0
+        inconclusive = 0
+        for target, exact_count in counts.items():
+            witness, _calls, residue = recover(target, table, p, a, m, width, q)
+            if exact_count % q == 0:
+                assert witness is None and residue == 0
+                inconclusive += 1
+            else:
+                assert witness is not None and residue == exact_count % q
+                recovered += 1
+        results.append({
+            "prime_modulus": q,
+            "root_nonzero_and_recovered": recovered,
+            "root_zero_inconclusive": inconclusive,
+        })
+    return results
+
+
 def main():
     p, a, b, m, coeff, Y, table = fixture()
     width = (len(table) - 1).bit_length()
@@ -212,6 +234,9 @@ def main():
         "recovered": recovered,
         "failed": failed,
         "mean_queries": total / recovered if recovered else None,
+        "small_prime_modulus_checks": check_small_prime_moduli(
+            counts, table, p, a, m, width
+        ),
         "counter": "recursive DFS per prefix; no precomputed witness list",
         "verification": "exact target counts are precomputed for checking only",
         "scope": "toy brute-force reference; literal in-memory table; not production HASH-COUNT"
