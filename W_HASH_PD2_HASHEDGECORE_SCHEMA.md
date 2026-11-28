@@ -197,3 +197,20 @@ A count-preserving padding is available at the form level:
 The added pin forms have mass 1 and support 2; empty forms have mass/support 0. Thus the local mass<=6 and support<=9 bounds are preserved. This gives an exact dimension match to the generic L63 EdgeCore shape at r=176 and may let the existing frame/cluster compiler be reused rather than proving a wholly new network-size theorem.
 
 This is a **reuse candidate, not yet an engine integration proof**. Still required: construct and freeze explicit finite equivalences, prove the padded form family is transported without changing satisfying-assignment counts, construct the HASH-specific PEx/input frame and value bridge, and show the existing EdgeCoreF/ShapeDataF hypotheses apply to this custom family. The generic engine's finite exponent/cost remains far above any certified 2^25.18 break-even until a separate restricted-counter optimization is proved.
+
+
+## 13. Finite-cost stop: generic EdgeCore/L104 is not the practical restricted counter
+
+The exact L65 EdgeReq requires 2^Pb(r,G,n) <= V, with
+\[
+Pb=Ub/G+Wm,\qquad Wm=20,532(r+1)Xs(n)^3,\quad Xs(n)\ge1.
+\]
+Thus Pb>=20,532(r+1). For the actual m=24 input, r=23 gives Pb>=492,768, so V>=2^492768. For the padded r=176 shape, Pb>=3,634,164, so V>=2^3634164.
+
+L104_Engine.engCost_longHF has the certificate
+\[
+CmdCost\le c(V+1)^{4808},\qquad c=200(4\cdot4096^{200})^4,
+\]
+with log2(c) approximately 9,615.64. Combining with the required V gives certificate exponents at least 2,369,228,544 for r=23 and 17,473,060,512 for r=176, plus log2(c). Even the formal DB=100 analogue is far above the 2^25.18 per-index-query break-even target.
+
+This is not a lower bound on all implementations of the HASH counter. It establishes that the existing generic EdgeReq/L104 cost certificate cannot certify a practical speedup. Decision: retain L105 HashSlots/HashForms for correctness and semantic proofs, retain padding as a possible formal frame-lemma reuse route, but **PAUSE the generic L65/L104 backend as the practical restricted counter**. The main line must now build a HASH-specific counter with its own finite operation and memory analysis. See research/W_HASH_PD2_GENERIC_ENGINE_FINITE_COST_STOP_2026-11-29.md.
