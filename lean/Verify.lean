@@ -60,6 +60,10 @@ example : ∀ m : ℕ, type_of% (ECDLP.subexponentialRate m) := ECDLP.L104R.sube
 #print axioms ECDLP.L49.dlp_transfer
 #print axioms ECDLP.L49.corollary4_coverage
 
+-- HASH network structural cardinalities (L105)
+#print axioms ECDLP.L105.card_HashSlot
+#print axioms ECDLP.L105.card_HashCn
+
 -- Statement audit examples (L105): lexLeast 2 decided in the kernel for p = 13
 #print axioms two_iff
 #print axioms E1
