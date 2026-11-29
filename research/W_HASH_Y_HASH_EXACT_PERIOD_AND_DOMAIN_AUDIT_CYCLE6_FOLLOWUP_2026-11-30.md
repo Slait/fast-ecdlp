@@ -124,3 +124,34 @@ Artifacts:
 - research/W_HASH_Y_HASH_EXACT_PERIOD_AND_DOMAIN_AUDIT_CYCLE6_FOLLOWUP_2026-11-30.md — this report.
 
 The mathematical calculations were run in the analysis runtime. The newly committed pure-Python script has not yet been run under GitHub CI. No secp256k1 Sage factor-base build or production CountHash implementation is claimed.
+
+
+## 7. Exact degree lower bound for a fixed rational interval-index decoder
+
+There is a second obstruction that applies directly to rational formulas in point coordinates or a fixed number of adjacent HASH values.
+
+Let \(I=[A,A+W)\), \(W<n\). Suppose a fixed rational function \(r\in\mathbb F_p(E)\), regular on all interval points, returns the offset:
+\[
+r([A+j]G)=j,\qquad 0\le j<W,
+\]
+where \(j\) is embedded in \(\mathbb F_p\) (valid since W<p).
+
+Let d be the degree of the pole divisor of r. The rational function
+\[
+g(P)=r(P+G)-r(P)-1
+\]
+has W-1 distinct zeros, one for each \(j=0,\ldots,W-2\). Its pole degree is at most 2d. If \(W-1>2d\), then g is identically zero. Iterating \(r(P+G)-r(P)=1\) around the order-n subgroup gives \(0=n\) in \(\mathbb F_p\), impossible because p does not divide n. Therefore
+\[
+\boxed{d\ge\left\lceil\frac{W-1}{2}\right\rceil.}
+\]
+
+Now each adjacent HASH function \(f_i(P)=h(y(P+[i]G))\) has pole degree141, at \(P=-[i]G\). A polynomial of total degree D in m+1 such adjacent HASH values has pole degree at most \(141D(m+1)\). A quotient of two such polynomials has pole degree at most \(282D(m+1)\). Therefore any fixed rational expression of total degree D in m+1 adjacent HASH values that returns the interval offset for every key must satisfy
+\[
+\boxed{D\ge\frac{W-1}{564(m+1)}.}
+\]
+
+For three consecutive HASH values (m=2), this requires:
+- W=2^67: degree \(D>2^{56.27}\);
+- W=2^140: degree \(D>2^{129.27}\).
+
+This rules out a fixed low-degree rational/Padé formula in a bounded number of neighboring HASH values as a universal interval-index decoder. Scope is important: it does not rule out a target-dependent computation whose coefficients already encode information obtained by solving the instance, nor a non-rational combinatorial algorithm. It is a lower bound on a fixed algebraic map, not a general ECDLP lower bound.
