@@ -95,15 +95,21 @@ r_{i,+}=\operatorname{ord}_{X=x_i}
 r_{i,-}=\operatorname{ord}_{X=x_i}
        \big(A(X)+B(X)Y_{i,-}(X)\big).
 \]
-Then the x-norm gives the exact local identity
+Write \(m_i=\operatorname{ord}_{X=x_i}G\). Because the norm polynomial contains the additional fixed target factor \((X-u)\), the exact local identity is
 \[
-r_{i,+}+r_{i,-}=\operatorname{ord}_{X=x_i}G.
+r_{i,+}+r_{i,-}=m_i+\mathbf 1_{x_i=u}.
 \]
-The two orders are exactly the multiplicities of the signed point types \((x_i,+y_i)\) and \((x_i,-y_i)\).
+The extra unit of order, when \(x_i=u\), belongs to the known point \(-R=(u,-v)\), not to D. Therefore the signed multiplicities in D are
+\[
+a_{i,+}=r_{i,+}-\mathbf 1_{(x_i,+y_i)=-R},\qquad
+a_{i,-}=r_{i,-}-\mathbf 1_{(x_i,-y_i)=-R}.
+\]
+In particular \(a_{i,+}+a_{i,-}=m_i\). This subtraction is essential when D itself contains a point with x-coordinate u.
 
 Consequently:
-- the sorted index sequence is obtained by repeating index i exactly \(r_{i,+}+r_{i,-}\) times;
-- the sign multiplicities are recovered from \(r_{i,+}\) and \(r_{i,-}\);
+- the sorted index sequence repeats index i exactly \(a_{i,+}+a_{i,-}=m_i\) times;
+- the sign multiplicities are \(a_{i,+},a_{i,-}\), after removing the fixed target zero;
+- when \(x_i=u\), local series are computed through order \(m_i+1\); otherwise through order \(m_i\);
 - repeated x and opposite signs are handled by the same confluent local series, not by a distinct-x assumption.
 
 This gives an exact bridge from a Pell–Abel norm to the existing sorted-index/sign representation. It is a decoder for a candidate norm, not a generator of candidate norms.
@@ -189,7 +195,7 @@ Results:
 | E/F_127: y²=x³+7 | 60 | 39 | 78 | 1,985 | 316 | 161 | 0 |
 
 Across both tests:
-- the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
+- the existing point-code map (index<<1 | sign) round-trips every signed table entry, and all 169 prefix lengths are checked per toy table (small-table code width 7);\n- the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
 - every selected nonzero rational cubic fiber contributes all three x-roots;
 - the Pell–Abel norm and target boundary are checked using confluent local jets;
 - the local branch-order decoder recovers the **entire original signed multiset exactly** in all 3,971 valid trials;
