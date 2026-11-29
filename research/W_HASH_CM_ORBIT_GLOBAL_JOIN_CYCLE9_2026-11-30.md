@@ -115,13 +115,13 @@ with the exact liftable-root filter and branch multiplicities retained.
 
 The local orbit counter is a restriction of this global divisor/norm problem to one CM orbit. A true inter-orbit contraction must use the common global polynomial (F_Y) and the low-dimensional norm parameterization, rather than tensoring independent six-state orbit tables in the group algebra.
 
-Equivalent exact test formulation: in the quotient algebra (mathbb F_p[Y]/(G)), let (M_h) be multiplication by h(Y). Then
+Equivalent exact test formulation: write P_{Y_0}(T)=product_{t=0}^{Y_0-1}(T-t), so F_Y(Y)=P_{Y_0}(h(Y)). In the quotient algebra (mathbb F_p[Y]/(G)), let M_h be multiplication by h(Y). Then
 [
 Gmid F_Y^{24}
 quadLongleftrightarrowquad
-F_Y(M_h)^{24}=0.
+P_{Y_0}(M_h)^{24}=0.
 ]
-For squarefree G, (F_Y(M_h)=0) suffices. This is an exact support test for a candidate G, not a method to find G. Its value is that it turns support membership into a 24-dimensional multiplication-matrix condition which can be combined with the cubic norm equations without enumerating the roots one by one.
+For squarefree G, P_{Y_0}(M_h)=0 suffices. This is an exact support test for a candidate G, not a method to find G. Its value is that it turns support membership into a 24-dimensional multiplication-matrix condition which can be combined with the cubic norm equations without enumerating the roots one by one.
 
 ## 7. Next research cycle — one precise target
 
