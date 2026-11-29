@@ -161,10 +161,17 @@ The boundary condition is
 \[
 A(-v)+uB(-v)+u^2C(-v)=0.
 \]
-If \(F_y(Y)\) is the squarefree product of the y-values in \(T_y\cup(-T_y)\), the support condition is
+The support polynomial must include only **liftable** y-values:
+\[
+\mathcal S_y=\{y\in T_y\cup(-T_y): y^2-7\in(\mathbb F_p^\times)^3\},
+\qquad
+F_y(Y)=\prod_{a\in\mathcal S_y}(Y-a).
+\]
+For secp256k1, \(7\) is a quadratic nonresidue, so \(y^2-7\ne0\) for every rational y; and \(p\equiv1\pmod3\), so every nonzero rational cube has exactly three rational cube roots. The exact support condition is
 \[
 N(Y)/(Y+v)\mid F_y(Y)^{24}.
 \]
+Using all of \(T_y\cup(-T_y)\) without the cube-residue filter is insufficient: it can admit norm zeros over y-fibers with no rational x-coordinate, hence points outside the factor base.
 
 Conversely, a normalized triple \(A,B,C\) satisfying this norm factorization, the boundary condition, and the support condition determines the zero divisor of \(\psi\), hence a signed 24-point divisor supported on the y-HASH base whose sum is R. The local branch allocation among the three x-roots is supplied by the zero divisor of \(\psi\); the norm polynomial alone records only the y-multiplicities.
 
@@ -190,3 +197,32 @@ Still open:
 ## 7. Next bounded cycle
 
 **Cycle 2 (≤20 minutes):** implement the exact cubic norm referee on small fields, derive the local branch-valuation decoder for the three x-roots over a repeated y-root, and test whether the CM-orbit compression preserves the full ordered Generic count. No production counter claim until this passes.
+
+
+## 8. Cycle 2 correction and verification
+
+The support condition in §5 has been sharpened: \(F_y\) is the squarefree product only over hashed y-values whose cubic fiber \(X^3-(y^2-7)\) splits into three rational roots. The earlier unfiltered \(T_y\cup(-T_y)\) condition was too weak and is withdrawn.
+
+The local branch decoder is now implemented in the small-field referee. For a rational lift \(P=(x_0,y_0)\) with \(x_0\ne0\), use \(T=Y-y_0\) and the unique Hensel series \(x(T)\) satisfying
+\[
+x(T)^3=(y_0+T)^2-7,\qquad x(0)=x_0.
+\]
+For \(\psi=A(Y)+B(Y)x+C(Y)x^2\), the multiplicity at P is
+\[
+\operatorname{ord}_T\big(A(y_0+T)+B(y_0+T)x(T)+C(y_0+T)x(T)^2\big).
+\]
+The three branch valuations sum to the multiplicity of \(Y-y_0\) in the cubic norm. Subtract one at \(-R=(u,-v)\) to recover the multiplicity vector of D. Repeated occurrences of the same point are handled by higher Hensel coefficients.
+
+Added research/test_hash_y_norm_decoder.py. Results:
+- 90/90 exact norm trials passed over \(p\in\{127,163,181\}\), with \(7\) a nonsquare and \(p\equiv1\pmod3\);
+- every trial used a degree-six divisor with multiplicity pattern \(2,2,1,1\), so repeated points were included;
+- the computed norm polynomial exactly equalled \((Y+v)\prod_i(Y-y(P_i))\);
+- Hensel branch valuations recovered the full point-by-point multiplicity vector, including the extra \(-R\);
+- all tested three-point CM fibers summed to O;
+- a selected non-liftable y-root was rejected by the corrected support filter.
+
+The CM-coordinate Generic/prefix check used \(E/\mathbb F_{163}\), subgroup order 139, generator \(G=(2,34)\), \(\zeta=58\), and the matching eigenvalue \(\lambda=96\pmod{139}\). For two orbit representatives, all 12 signed point types and all \(12^4=20,736\) ordered 4-tuples were checked. Direct elliptic-curve Generic counts and scalar-coordinate counts agreed for every target; prefix-restricted counts also agreed. Totals: 15,576 Generic tuples and 5,160 tuples under the selected prefix. This verifies the exact encoding on the toy subgroup; it is not a secp256k1 performance result.
+
+The Sage secp256k1 base builder has also been corrected to quotient selected y-roots by \(y\sim-y\) before counting CM orbits. If both signs are HASH-selected, the orbit is now counted once rather than twice. The permanent x-index table remains sorted and sign-closed.
+
+Cycle 2 status: **local norm decoder and toy CM/Generic transfer PASS; fast supported-norm generator, secp256k1 table benchmark, Lean proof, and finite CountHash cost remain OPEN.**
