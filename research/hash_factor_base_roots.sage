@@ -19,8 +19,10 @@ This is the production-oriented Sage/FLINT implementation. It is not
 benchmarked on secp256k1 in the current environment.
 """
 import argparse
+import csv
 import hashlib
 import json
+import os
 import secrets
 import time
 from sage.all import GF, PolynomialRing, ZZ
@@ -111,6 +113,8 @@ def build_hash_seed_roots(p, coefficients, Y):
     xs = [x for x, _t in roots]
     if len(xs) != len(set(xs)):
         raise ArithmeticError("duplicate x across distinct HASH fibers")
+    if xs != sorted(xs):
+        raise ArithmeticError("HASH seed roots are not sorted by x")
     elapsed = time.perf_counter() - started
     return roots, {
         "fiber_count": int(Y),
@@ -123,6 +127,7 @@ def build_hash_seed_roots(p, coefficients, Y):
 
 
 def build_curve_factor_base(roots, p, curve_b=7):
+    started = time.perf_counter()
     K = GF(p)
     table = []
     for x_int, t_int in roots:
@@ -133,13 +138,20 @@ def build_curve_factor_base(roots, p, curve_b=7):
             y_neg = -y
             if ZZ(y_neg) < ZZ(y):
                 y = y_neg
+            if y**2 != rhs:
+                raise ArithmeticError("canonical y does not satisfy the curve equation")
             table.append((ZZ(x), ZZ(y), ZZ(t_int)))
 
     table.sort(key=lambda row: row[0])
     xs = [row[0] for row in table]
     if len(xs) != len(set(xs)):
         raise ArithmeticError("factor-base x coordinates are not unique")
-    return table, {"curve_factor_base_size": len(table)}
+    if xs != sorted(xs):
+        raise ArithmeticError("factor-base table is not sorted by x")
+    return table, {
+        "curve_factor_base_size": len(table),
+        "curve_factor_base_seconds": time.perf_counter() - started,
+    }
 
 
 def main():
@@ -152,6 +164,8 @@ def main():
     parser.add_argument("--seed-hex", default=None,
                         help="optional 32-byte reproducibility seed for --new-config-out")
     parser.add_argument("--out", default="hash_factor_base.json")
+    parser.add_argument("--csv-out", default=None,
+                        help="optional sorted CSV table with zero-based permanent indices")
     parser.add_argument("--curve-b", default="7")
     parser.add_argument("--max-seeds", type=int, default=-1,
                         help="good-hash cap on curve factor-base size; default Y, 0 disables")
@@ -192,8 +206,18 @@ def main():
     coefficients = [parse_integer(c) for c in cfg["coefficients"]]
     curve_b = parse_integer(args.curve_b)
 
+    build_started = time.perf_counter()
     roots, root_stats = build_hash_seed_roots(p, coefficients, Y)
     table, curve_stats = build_curve_factor_base(roots, p, curve_b)
+    total_build_seconds = time.perf_counter() - build_started
+    if args.csv_out is not None:
+        csv_parent = os.path.dirname(os.path.abspath(args.csv_out))
+        os.makedirs(csv_parent, exist_ok=True)
+        with open(args.csv_out, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["index", "x", "y_canonical", "hash_value"])
+            for i, (x, y, t) in enumerate(table):
+                writer.writerow([i, str(x), str(y), str(t)])
     cap = Y if args.max_seeds < 0 else args.max_seeds
     if cap > 0 and len(table) > cap:
         raise SystemExit(
@@ -201,13 +225,27 @@ def main():
             % (len(table), cap)
         )
 
-    result = {
+    canonical_config = {
         "p": str(p),
         "Y": int(Y),
-        "hash_coefficients_low_to_high": [str(c) for c in coefficients],
+        "seed_hex": cfg.get("seed_hex"),
+        "hash_id": cfg.get("hash_id", "W-HASH-PD2-HASH-v1"),
+        "coefficients": [str(c) for c in coefficients],
+    }
+    config_sha256 = hashlib.sha256(
+        json.dumps(canonical_config, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    from sage.env import SAGE_VERSION
+    result = {
+        **canonical_config,
+        "hash_config_sha256": config_sha256,
+        "sage_version": SAGE_VERSION,
         "curve_b": str(curve_b),
         "root_statistics": root_stats,
         "curve_statistics": curve_stats,
+        "total_build_seconds": total_build_seconds,
+        "table_order": "ascending x; index is zero-based and permanent for this config",
+        "csv_output": args.csv_out,
         "factor_base": [
             {"index": i, "x": str(x), "y_canonical": str(y), "hash_value": str(t)}
             for i, (x, y, t) in enumerate(table)
