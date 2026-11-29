@@ -80,7 +80,35 @@ Conversely, a normalized pair \(A,B\) satisfying the norm identity, target bound
 
 The nonzero-target condition is important. For secp256k1 the prime-order subgroup has no rational affine 2-torsion, so \(v\ne0\) for every nonzero R and the x-projection is unramified on the subgroup. The case R=O is an explicit endpoint case and must be handled separately.
 
-## 3. Why the quadratic projection is attractive for y-HASH
+## 3. Exact sorted-index and sign decoder
+
+Let \(x_i\) be a canonical x-seed from the y-HASH table, with canonical lift \(y_i\). Since the x-projection is unramified, there are formal local branches \(Y_{i,+}(X)\) and \(Y_{i,-}(X)\) satisfying
+\[
+Y_{i,\pm}(x_i)=\pm y_i,\qquad Y_{i,\pm}(X)^2=X^3+7.
+\]
+For a normalized Pell–Abel pair define
+\[
+r_{i,+}=\operatorname{ord}_{X=x_i}
+       \big(A(X)+B(X)Y_{i,+}(X)\big),
+\]
+\[
+r_{i,-}=\operatorname{ord}_{X=x_i}
+       \big(A(X)+B(X)Y_{i,-}(X)\big).
+\]
+Then the x-norm gives the exact local identity
+\[
+r_{i,+}+r_{i,-}=\operatorname{ord}_{X=x_i}G.
+\]
+The two orders are exactly the multiplicities of the signed point types \((x_i,+y_i)\) and \((x_i,-y_i)\).
+
+Consequently:
+- the sorted index sequence is obtained by repeating index i exactly \(r_{i,+}+r_{i,-}\) times;
+- the sign multiplicities are recovered from \(r_{i,+}\) and \(r_{i,-}\);
+- repeated x and opposite signs are handled by the same confluent local series, not by a distinct-x assumption.
+
+This gives an exact bridge from a Pell–Abel norm to the existing sorted-index/sign representation. It is a decoder for a candidate norm, not a generator of candidate norms.
+
+## 4. Why the quadratic projection is attractive for y-HASH
 
 The y-HASH builder already returns a permanent x-sorted table. Each nontrivial selected y-fiber contributes all three x-roots, and sign closure supplies both points above each x. Therefore the quadratic x-projection matches the actual table representation:
 
@@ -93,7 +121,7 @@ The y-projection cubic norm uses three x-branches over each y-root and a cubic c
 
 This is a structural simplification, **not yet a complexity theorem**. The candidate-generation/counting problem remains finding or counting the normalized pairs whose degree-24 norm factor is supported on the y-HASH x-table.
 
-## 4. Dual-projection audit and exact common norm
+## 5. Dual-projection audit and exact common norm
 
 For the same \(\psi\), define the raw projection norms
 \[
@@ -125,7 +153,7 @@ The raw-norm identity is exact as written. A previous conversational summary omi
 
 The common norm to \(\mathbb F_p(T)\) records the selected CM-orbit labels \(t=x^3=y^2-7\). It is a compatibility check, not a second independent source of branch entropy.
 
-## 5. Exact projection-graph theorem
+## 6. Exact projection-graph theorem
 
 Given the distinct x- and y-roots of the two projection polynomials, form the **induced** bipartite graph
 \[
@@ -149,7 +177,7 @@ The x- and y-projection multiplicities are the row and column sums of the unknow
 
 This corrects the weaker informal formulation “the unknown support graph is a forest”: the graph used in the theorem is the full induced graph on all possible point pairs between the observed coordinate supports.
 
-## 6. Small-field referee
+## 7. Small-field referee
 
 Added research/test_w_hash_yhash_pell_abel.py. It uses the existing confluent Pell–Abel implementation in research/w_hash_ordered_count_multiset.py, the exact y-HASH SHAKE domain, and the seed from the secp256k1 y-HASH config.
 
@@ -164,6 +192,7 @@ Across both tests:
 - the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
 - every selected nonzero rational cubic fiber contributes all three x-roots;
 - the Pell–Abel norm and target boundary are checked using confluent local jets;
+- the local branch-order decoder recovers the **entire original signed multiset exactly** in all 3,971 valid trials;
 - \(G\mid F_{\mathcal B_y}^{4}\) is checked exactly;
 - repeated x, repeated signed points, and opposite signs at the same x are included;
 - neutral targets are skipped as the separate R=O case.
@@ -176,7 +205,7 @@ W_HASH_TEST_P=127 W_HASH_TEST_Y=60 python research/test_w_hash_yhash_pell_abel.p
 
 These are exact small-field checks, not a secp256k1 benchmark or a proof of a fast generator.
 
-## 7. Important implementation boundary
+## 8. Important implementation boundary
 
 The existing lean/ECDLP/L105_HashForms.lean Horner recurrence evaluates the hash at the x-slot \(x_i\). It therefore formalizes x-HASH membership; it must **not** be silently reused as a y-HASH membership proof.
 
@@ -189,7 +218,7 @@ For this hybrid, the y-HASH table must be treated as a persistent public indexed
 
 The secp256k1 y-HASH Sage/FLINT table build has not yet been run in this cycle. The previously observed 5,416 canonical seeds / 10,832 signed points belong to the **x-HASH** table. The y-HASH estimate is about \(Y_0=10,821\) canonical x-seeds and about 3,607 CM orbits, but those are expected/model values until the actual secp256k1 builder is executed.
 
-## 8. Complexity gate and decision
+## 9. Complexity gate and decision
 
 The existing ordered-multiset quotient and exact Generic-order weight \(W_\pi(D)\) remain applicable. The quadratic norm does not change the ordered semantics; it provides a symmetric divisor certificate for the unordered multiset. It also removes the need to carry the sequential elliptic addition chain inside the certificate network.
 
