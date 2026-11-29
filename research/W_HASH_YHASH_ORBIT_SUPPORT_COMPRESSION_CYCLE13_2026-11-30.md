@@ -84,14 +84,14 @@ The orbit norm H is computed from the resulting G. Thus the new support test is:
 3. compute the cubic relative norm H of G;
 4. test \(H\mid F_T^{24}\).
 
-This is an exact replacement for \(G\mid F_X^{24}\). It does **not** replace the quadratic Pell–Abel norm or the local branch decoder. H records orbit support only; it does not record which of the three CM x-branches or which y-sign is selected. Those choices remain encoded in A,B and are recovered by the local orders from Cycle 12.
+This is an exact replacement for \(G\mid F_X^{24}\). It does **not** replace the quadratic Pell–Abel norm. H records orbit support only; it does not itself list which of the three CM x-branches or which y-sign is selected. Those choices remain encoded in A,B and can be recovered by local zero orders.
 
-The nested norm is also the common norm to the orbit parameter:
+The nested norm is the common norm to the orbit parameter:
 \[
 \operatorname{Norm}_{X^3=T}\big(A(X)^2-(T+7)B(X)^2\big)
 =-(T-u^3)H(T).
 \]
-This identity is useful for compatibility and support compression, but by itself it is not a sufficient witness test: it has forgotten the individual x-branch and sign data. The full quadratic norm and its effective-divisor interpretation must be retained.
+The distinction established in Cycle 14 is important: H detached from its Riemann–Roch preimage and target boundary is not a branch decoder. But the **complete certificate** consisting of normalized \(A,B\in L(25O)\), the boundary \(A(u)-vB(u)=0\), and \(H\mid F_T^{24}\) is sufficient for existence of a valid effective witness divisor. No separate branch-jet condition is needed for acceptance; local orders are used only to recover the signed points after a candidate \(A,B\) has been found. See research/W_HASH_FULL_RIEMANN_ROCH_NORM_BOOLEAN_CYCLE14_2026-11-30.md.
 
 ## 4. Orbit-major point-code representation
 
