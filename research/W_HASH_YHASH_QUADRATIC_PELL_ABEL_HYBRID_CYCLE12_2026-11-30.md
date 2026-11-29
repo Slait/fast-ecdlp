@@ -157,7 +157,7 @@ Both are norms of the same function through different intermediate fields. With 
 \]
 The raw-norm identity is exact as written. A previous conversational summary omitted this normalization sign; this report is the corrected convention.
 
-The common norm to \(\mathbb F_p(T)\) records the selected CM-orbit labels \(t=x^3=y^2-7\). It is a compatibility check, not a second independent source of branch entropy.
+The common norm to \(\mathbb F_p(T)\) records the selected CM-orbit labels \(t=x^3=y^2-7\); it is not an independent source of branch entropy or a branch decoder. Cycle 14 establishes the stronger statement: when this norm is computed from normalized \(\psi\in L(25O)\) with the target boundary, its exact support condition is sufficient to certify an effective witness divisor. See research/W_HASH_FULL_RIEMANN_ROCH_NORM_BOOLEAN_CYCLE14_2026-11-30.md.
 
 ## 6. Exact projection-graph theorem
 
