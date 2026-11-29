@@ -417,6 +417,22 @@ def poly_scale(A, c, p):
     return [(c * x) % p for x in A]
 
 
+def poly_divmod(A, B, p):
+    A = poly_trim(A[:])
+    B = poly_trim(B[:])
+    assert B[-1] % p
+    inv_lead = inv_mod(B[-1], p)
+    Q = [0] * max(1, len(A) - len(B) + 1)
+    while len(A) >= len(B) and not (len(A) == 1 and A[0] == 0):
+        d = len(A) - len(B)
+        c = A[-1] * inv_lead % p
+        Q[d] = c
+        for j in range(len(B)):
+            A[d + j] = (A[d + j] - c * B[j]) % p
+        A = poly_trim(A)
+    return poly_trim(Q), poly_trim(A)
+
+
 def poly_trim(A):
     while len(A) > 1 and A[-1] == 0:
         A.pop()
@@ -499,8 +515,17 @@ def main():
 
     # Check the Pell-Abel norm identity for every toy multiset with y != 0
     # and a non-2-torsion affine target.
+    x_support = sorted({P[0] for P in points if P[1] != 0})
+    F_base = [1]
+    for x in x_support:
+        F_base = poly_mul(F_base, [(-x) % p, 1], p)
+    F_power = [1]
+    for _ in range(m):
+        F_power = poly_mul(F_power, F_base, p)
+
     pell_tested = 0
     pell_repeated = 0
+    support_divisibility_checks = 0
     for ids in combinations_with_replacement(
             [i for i, P in enumerate(points) if P[1] != 0], m):
         multiset = [points[i] for i in ids]
@@ -509,6 +534,12 @@ def main():
             continue
         cert = pell_abell_certificate(multiset, R, p, a, b)
         assert cert is not None
+        G = [1]
+        for x, _y in multiset:
+            G = poly_mul(G, [(-x) % p, 1], p)
+        _quotient, remainder = poly_divmod(F_power, G, p)
+        assert remainder == [0]
+        support_divisibility_checks += 1
         pell_tested += 1
         if len(set(multiset)) < m:
             pell_repeated += 1
@@ -528,6 +559,7 @@ def main():
         "pell_abell": {
             "certificates_checked": pell_tested,
             "certificates_with_repeated_signed_points": pell_repeated,
+            "support_divisibility_checks_G_divides_Fbase_pow_m": support_divisibility_checks,
             "failures": 0,
         },
         "scope": (
