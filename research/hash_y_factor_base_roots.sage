@@ -265,10 +265,17 @@ def main():
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     from sage.env import SAGE_VERSION
-    support_y_values = sorted(
+    all_support_y_values = sorted(
         {int(y) for _x, y, _t, _sy in table}
         | {int((-y) % p) for _x, y, _t, _sy in table}
     )
+    # The cubic norm decoder below is unramified only for d=y^2-7 != 0.
+    # On secp256k1 this filter removes nothing because 7 is a nonsquare.
+    support_y_values = [
+        y for y in all_support_y_values
+        if (y * y - int(curve_b)) % int(p) != 0
+        and pow((y * y - int(curve_b)) % int(p), (int(p) - 1) // 3, int(p)) == 1
+    ]
     result = {
         **canonical, "hash_config_sha256": digest, "sage_version": SAGE_VERSION,
         "curve_b": str(args.curve_b), "root_statistics": root_stats,
@@ -276,7 +283,8 @@ def main():
         "table_order": "ascending x; permanent zero-based index",
         "support_y_count": len(support_y_values),
         "support_y_values": [str(y) for y in support_y_values],
-        "support_y_rule": "sign closure of HASH-selected y values with rational cubic lift",
+        "norm_support_complete_for_factor_base": len(support_y_values) == len(all_support_y_values),
+        "support_y_rule": "sign closure of HASH-selected y values with nonzero rational cubic lift",
         "factor_base": [
             {"index": i, "x": str(x), "y_canonical": str(y),
              "hash_value": str(t), "hash_source_y": str(sy)}
