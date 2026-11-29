@@ -358,6 +358,26 @@ def support_filter_check(p=127):
             "selected_liftable_y_retained": good, "support_filter_pass": True}
 
 
+
+def sign_quotient_check(p=163):
+    # If both y and -y are selected, they define one signed point orbit,
+    # not two separate CM triples.
+    y = next(y for y in range(1, p)
+             if y != (-y) % p
+             and len(cubic_roots((y*y-7) % p, p)) == 3)
+    selected = [(y, 3), ((-y) % p, 5)]
+    canonical = {}
+    for source_y, t in selected:
+        yneg = (-source_y) % p
+        ycanon = min(source_y, yneg)
+        canonical.setdefault(ycanon, []).append((source_y, t))
+    assert len(canonical) == 1
+    ycanon = next(iter(canonical))
+    assert len(cubic_roots((ycanon*ycanon-7) % p, p)) == 3
+    return {"field": p, "both_signs_selected": True,
+            "canonical_y_orbits": len(canonical),
+            "cm_orbit_counted_once": True}
+
 def main():
     results = []
     for p in (127, 163, 181):
@@ -370,6 +390,7 @@ def main():
         "norm_passed": len(results) - len(failures),
         "norm_failures": failures[:5],
         "support_filter": support_filter_check(),
+        "sign_quotient": sign_quotient_check(),
         "cm_generic_encoding": cm_generic_encoding_check(),
     }
     print(json.dumps(output, indent=2))
