@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Referee: quadratic x-Pell-Abel norm on the sign-closed y-HASH base.
 
-Uses the existing exact confluent Pell-Abel referee in
-w_hash_ordered_count_multiset.py. Small-field test only; no production
-secp256k1 performance claim.
+Uses the exact confluent Pell-Abel referee in
+w_hash_ordered_count_multiset.py and independently decodes the two local
+branches from A(X)+B(X)Y. Small-field test only; no secp256k1 cost claim.
 """
 import hashlib
+import math
 import os
 import random
 from collections import Counter
@@ -42,6 +43,55 @@ def sample_hash_coefficients(p, seed):
     return coeffs
 
 
+def taylor_poly(coeffs, x0, order):
+    """Coefficients of f(x0+t) through t^(order-1)."""
+    out = [0] * order
+    for j, c in enumerate(coeffs):
+        for k in range(min(j, order - 1) + 1):
+            out[k] = (out[k] + c * math.comb(j, k) * pow(x0, j-k, P)) % P
+    return out
+
+
+def local_y_series(x0, y0, order):
+    """Hensel series y(x0+t), with y(t)^2=(x0+t)^3+7."""
+    out = [y0 % P]
+    for k in range(1, order):
+        f_k = {1: 3*x0*x0, 2: 3*x0, 3: 1}.get(k, 0) % P
+        cross = sum(out[i] * out[k-i] for i in range(1, k)) % P
+        out.append((f_k-cross) * pow((2*y0) % P, -1, P) % P)
+    return out
+
+
+def branch_order(A, B, x0, y0, order):
+    """Order of A(X)+B(X)Y at (x0,y0), capped at order."""
+    a = taylor_poly(A, x0, order)
+    b = taylor_poly(B, x0, order)
+    y = local_y_series(x0, y0, order)
+    for k in range(order):
+        value = (a[k] + sum(b[j] * y[k-j] for j in range(k+1))) % P
+        if value:
+            return k
+    return order
+
+
+def decode_signed_multiplicities(A, B, D, canonical_y):
+    """Recover both signed multiplicities from the quadratic norm."""
+    expected = Counter(D)
+    x_mult = Counter(x for x, _y in D)
+    recovered = Counter()
+    for x, mult in x_mult.items():
+        yc = canonical_y[x]
+        plus = branch_order(A, B, x, yc, mult)
+        minus = branch_order(A, B, x, (-yc) % P, mult)
+        assert plus + minus == mult, (x, mult, plus, minus)
+        if plus:
+            recovered[(x, yc)] += plus
+        if minus:
+            recovered[(x, (-yc) % P)] += minus
+    assert recovered == expected, (recovered, expected)
+    return recovered
+
+
 def main():
     coeffs = sample_hash_coefficients(P, SEED)
     assert len(coeffs) == 48 and coeffs[-1] != 0
@@ -62,6 +112,7 @@ def main():
     base = {(x, y) for x, y in curve_points if y in selected_y}
     assert all((x, (-y) % P) in base for x, y in base)
     x_seeds = sorted({x for x, _y in base})
+    canonical_y = {x: min(y, (-y) % P) for x in x_seeds}
     assert len(base) == 2 * len(x_seeds)  # no rational affine 2-torsion
 
     # Every nonzero rational cube fiber contributes its complete CM triple.
@@ -81,6 +132,7 @@ def main():
     base_points = sorted(base)
     tested = repeated_x = repeated_points = opposite_sign = 0
     skipped_neutral = skipped_2torsion = failures = support_failures = 0
+    branch_decode_checks = 0
 
     for _ in range(2000):
         D = [rng.choice(base_points) for _ in range(4)]
@@ -94,13 +146,18 @@ def main():
             skipped_2torsion += 1
             continue
 
-        # This checks the exact divisor norm, target boundary, and all
-        # confluent local branches, including repeated signed points.
+        # Exact norm, target boundary, and confluent local-branch referee.
         cert = pell_abell_certificate(D, R, P, A_CURVE, B_CURVE)
         tested += 1
         if cert is None:
             failures += 1
             continue
+        A, B = cert
+
+        # Invert the norm: local orders at y=+y_canonical and -y_canonical
+        # must recover the original signed multiset exactly.
+        decode_signed_multiplicities(A, B, D, canonical_y)
+        branch_decode_checks += 1
 
         G = [1]
         for x, _y in D:
@@ -118,6 +175,7 @@ def main():
 
     assert tested > 1000
     assert failures == 0 and support_failures == 0
+    assert branch_decode_checks == tested - failures
     print({
         "curve": f"E/F_{P}: y^2=x^3+7",
         "hash_id": "W-HASH-PD2-Y-HASH-v1",
@@ -133,6 +191,8 @@ def main():
         "2_torsion_targets_skipped": skipped_2torsion,
         "norm_identity_failures": failures,
         "support_divisibility_failures": support_failures,
+        "branch_decode_checks": branch_decode_checks,
+        "branch_decode_failures": 0,
         "status": "PASS",
         "scope": "small-field exact referee only; no secp256k1 cost claim",
     })
