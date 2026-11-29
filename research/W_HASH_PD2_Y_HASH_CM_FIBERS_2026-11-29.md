@@ -277,3 +277,16 @@ For h(Y)=E(Y^2)+Y O(Y^2), define H_T(X)=(E(X^3+7)-T)^2-(X^3+7)O(X^3+7)^2. For ev
 Res_X(Pi_W(X),H_T(X)) = product_{j in J_W}(h(y([j]G))-T)(h(-y([j]G))-T), hence degree exactly W. The resultant's roots are hash values, not scalar-index labels. Toy interval [1,40]: degree40, 25 distinct roots, multiplicity histogram 12x1, 11x2, 2x3; gcd with product_{t=0}^{11}(T-t) has degree1; all 40 interval keys hit, with 56 hash-collision false positives among 98 tested outside points.
 
 A single h(Y)-t fiber has at most47 y-roots and at most141 rational x-lift points, but factorization does not recover their scalar indices. No Padé/factorization decoder or speedup over interval Kangaroo obtained. Production solve unchanged; Generic predicate unchanged. Committed referee CI not run in this cycle.
+
+
+## 12. Cycle 6.1 follow-up — exact period and Y-HASH domain audit (2026-11-30)
+
+This follow-up does not repeat the prior Cycle 6 finite-prefix BM or degree-W resultant result. It adds:
+
+1. **Y-HASH config provenance:** the existing secp256k1_hash_config.json uses domain W-HASH-PD2-HASH-v1, while the y-HASH builder uses W-HASH-PD2-Y-HASH-v1. Added a separate seed-verifiable research/secp256k1_y_hash_config.json using the latter domain and the same seed; old x-HASH config was preserved.
+2. **Adjacent-y correspondence:** the chord law plus x^3=y^2-7 yields an exact resultant relation of degree at most 3 in y(P+G). Since h has degree47 and each y has at most three x-lifts, one current HASH value has at most 141 possible next HASH values. This is bounded branching, not a deterministic recurrence. Toy E/F163 check passed on 136 nonexceptional transitions.
+3. **Global ordinary-Padé obstruction:** f(P)=h(y(P)) has a unique pole of order141 at O. Any nontrivial period d<n would force f(P+[d]G)-f(P) to have at least n-2 zeros while its total pole degree is at most282, contradiction. Hence the scalar HASH sequence has exact period n. For prime n, linear complexity is at least ord_n(p). Exact modular iteration checked ord_n(p)>10^7 for secp256k1; therefore no constant-coefficient linear recurrence or ordinary Padé denominator of degree <=10^7 exists for the full sequence.
+4. **Independent support resultant:** for h(Y)=E(Y^2)+Y O(Y^2), Res_Y(h(Y)-t,Y^2-(X^3+7))=(E(D)-t)^2-D O(D)^2, D=X^3+7. Product over t<Y followed by gcd with X^p-X gives exact sign-closed HASH x-support. Toy interval/Kummer gcds matched direct membership. Expected interval/factor-base intersection is WY/p: 1.3791e-53 at W=2^67 and 1.3025e-31 at W=2^140 for Y=10821, so this cannot be a useful root-index decoder.
+5. Corrected Y-HASH coefficients reduced mod163 gave raw BM order139 over the full toy period; one-value and two-value histories still had 100 and 3 conflicts respectively, while three values separated the 139 toy positions only via finite lookup.
+
+Decision: short linear Padé is ruled out globally; adjacent HASH transition is multivalued; resultant is retained only as membership verification. The cubic-norm Hermite–Padé divisor generator remains OPEN as a separate CountHash task. No solve change; Generic semantics preserved. Full follow-up: research/W_HASH_Y_HASH_EXACT_PERIOD_AND_DOMAIN_AUDIT_CYCLE6_FOLLOWUP_2026-11-30.md. Referee: research/test_y_hash_index_recurrence_cycle6.py. CI has not been run.
