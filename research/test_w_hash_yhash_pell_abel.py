@@ -308,6 +308,52 @@ def main():
 
     rng = random.Random(20261130)
     base_points = sorted(base)
+
+    # Converse referee: random normalized A,B with psi(-R)=0. Whenever the
+    # full orbit norm H is supported on the base, decode all zeros and verify
+    # that the remaining degree-4 divisor is in the base and sums to R.
+    converse_R = (89, 1) if P == 163 else next(pt for pt in curve_points if pt[1] != 0)
+    u, v = converse_R
+    F_orbit_4 = poly_pow_local(F_orbit, 4)
+    converse_trials = 100000 if P == 163 else 60000
+    converse_norm_hits = 0
+    target_factor = [(-(u**3 % P)) % P, 1]
+    target_minus_R = (u, (-v) % P)
+    for _ in range(converse_trials):
+        a1, a2, b0 = (rng.randrange(P) for _ in range(3))
+        a0 = (v * (b0 + u) - a1 * u - a2 * u * u) % P
+        A, B = [a0, a1, a2], [b0, 1]
+        A2, B2 = poly_pow_local(A, 2), poly_pow_local(B, 2)
+        fB2 = poly_mul([7, 0, 0, 1], B2, P)
+        Nx = poly_add_local(A2, [(-z) % P for z in fB2])
+        n0, n1, n2 = reduce_x3_T(Nx)
+        K = cubic_norm_x3_T(n0, n1, n2)
+        quotient, remainder = poly_divmod(K, target_factor, P)
+        assert remainder == [0]
+        H = poly_scale_local(quotient, -1)
+        if len(H) != 5 or H[-1] % P != 1:
+            continue
+        _quotient, remainder = poly_divmod(F_orbit_4, H, P)
+        if remainder != [0]:
+            continue
+
+        decoded = Counter()
+        for x, y in base_points:
+            order = branch_order(A, B, x, y, 5)
+            if (x, y) == target_minus_R:
+                order -= 1
+            assert order >= 0
+            if order:
+                decoded[(x, y)] += order
+        assert sum(decoded.values()) == 4
+        total = None
+        for point, multiplicity in decoded.items():
+            for _ in range(multiplicity):
+                total = ec_add(total, point, P, A_CURVE)
+        assert total == converse_R
+        assert set(decoded).issubset(base)
+        converse_norm_hits += 1
+
     tested = repeated_x = repeated_points = opposite_sign = 0
     skipped_neutral = skipped_2torsion = failures = support_failures = 0
     branch_decode_checks = 0
@@ -369,6 +415,9 @@ def main():
         "point_code_width": width,
         "prefix_decoder_checks": prefix_checks,
         "pell_abel_trials": tested,
+        "converse_norm_trials": converse_trials,
+        "converse_norm_hits": converse_norm_hits,
+        "converse_norm_witness_failures": 0,
         "repeated_x_trials": repeated_x,
         "repeated_point_trials": repeated_points,
         "opposite_sign_same_x_trials": opposite_sign,
