@@ -186,3 +186,10 @@ The only remaining way this endpoint construction could become useful is if W-HA
 Can the HASH polynomial/support constraints yield a direct relation between the known coordinate \(x([j]G)\) and the integer index \(j\), or a low-cost elimination that identifies \(j\) from the Kummer root?
 
 Any proposed method must be tested against the exact interval polynomial above and charged for preprocessing, all CountHash queries, root identification, and final scalar verification. Until then, this cycle yields an exact membership counter, not an acceleration over kangaroo.
+
+
+## 9. Cycle 6 continuation — HASH sequence/resultant audit
+
+The follow-up study is in research/W_HASH_INTERVAL_HASH_SEQUENCE_RESULTANT_CYCLE6_2026-11-30.md, with referee research/test_hash_interval_sequence_resultant.py.
+
+The exact joint resultant with the y-HASH polynomial is degree W for an even interval width W. Its roots are the HASH values along the interval and do not retain the scalar indices. On the saved secp256k1 HASH configuration, 1024 sequence samples have BM order512; a 256-order recurrence fitted on the first512 samples fails on all next512. No one-step rational recurrence with numerator and denominator degrees<=47 exists on the 511 tested adjacent pairs. No compressed Kummer-root index decoder was obtained.
