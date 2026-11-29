@@ -136,7 +136,7 @@ def determinant(A):
     return det % N
 
 
-def build_one_axis_batch(F, logs, oracle, rng, c_set):
+def build_one_axis_batch(F, oracle, rng, c_set):
     """Collect g accepted rows; no unknown target log is used here."""
     g = len(F)
     c = rng.choice(c_set)
@@ -147,7 +147,7 @@ def build_one_axis_batch(F, logs, oracle, rng, c_set):
             attempts += 1
             a_i = rng.randrange(N)
             # R_i = [a_i]G + [c]F_i; the oracle receives only R_i.
-            target = ec_mul((a_i + c * logs[i]) % N, G)
+            target = ec_add(ec_mul(a_i, G), ec_mul(c, F[i]))
             witness = oracle.get(target)
             if witness is None:
                 continue
@@ -165,22 +165,24 @@ def build_one_axis_batch(F, logs, oracle, rng, c_set):
     return c, shifted, rhs, attempts
 
 
-def recover_target(d, F, logs, oracle, rng):
-    """Solve factor-base logs, then recover d from one final target witness."""
+def recover_target(Q, F, oracle, rng):
+    """Recover the target log using only public points and a target-only oracle.
+
+    Q is the public target point. No factor-base logarithm or target logarithm
+    is an input to this routine; known toy logs are checked by the caller only.
+    """
     c_set = range(1, min(16 * len(F), N - 1) + 1)
-    c, A, rhs, attempts = build_one_axis_batch(F, logs, oracle, rng, c_set)
+    c, A, rhs, attempts = build_one_axis_batch(F, oracle, rng, c_set)
     inv = inv_matrix(A)
     if inv is None:
-        return "singular", attempts, None
+        return "singular", attempts, None, None
     recovered_logs = [dot(row, rhs) for row in inv]
-    if recovered_logs != logs:
-        return "wrong-factor-base-logs", attempts, None
 
-    # Final target-only row R0=[a0]G+Q. The target log d is not used by oracle.
+    # Final target-only row R0=[a0]G+Q; the unknown log of Q is never used.
     while True:
         attempts += 1
         a0 = rng.randrange(N)
-        target = ec_mul((a0 + d) % N, G)
+        target = ec_add(ec_mul(a0, G), Q)
         witness = oracle.get(target)
         if witness is None:
             continue
@@ -189,10 +191,10 @@ def recover_target(d, F, logs, oracle, rng):
         b0[u] += 1
         b0[v] += 1
         recovered_d = (dot(b0, recovered_logs) - a0) % N
-        return ("ok" if recovered_d == d else "wrong-target"), attempts, recovered_d
+        return "ok", attempts, recovered_d, recovered_logs
 
 
-def check_oracle_distribution(F, logs, oracle):
+def check_oracle_distribution(F, oracle):
     """For each c, a -> [a]G+[c]F_i permutes the full group."""
     support_by_c = []
     for c in range(1, min(16 * len(F), N - 1) + 1):
@@ -200,7 +202,7 @@ def check_oracle_distribution(F, logs, oracle):
         for i in range(len(F)):
             accepted = Counter()
             for a in range(N):
-                R = ec_mul((a + c * logs[i]) % N, G)
+                R = ec_add(ec_mul(a, G), ec_mul(c, F[i]))
                 if R in oracle:
                     accepted[oracle[R]] += 1
             support.append(tuple(sorted(accepted.items())))
@@ -208,13 +210,13 @@ def check_oracle_distribution(F, logs, oracle):
     return all(s == support_by_c[0] for s in support_by_c)
 
 
-def check_determinant_root_bound(F, logs, oracle, rng, trials=100):
+def check_determinant_root_bound(F, oracle, rng, trials=100):
     """Empirically check that each sampled B0 has <=g bad c-values."""
     g = len(F)
     c_set = list(range(1, min(16 * g, N - 1) + 1))
     worst = 0
     for _ in range(trials):
-        c, A, _rhs, _attempts = build_one_axis_batch(F, logs, oracle, rng, c_set)
+        c, A, _rhs, _attempts = build_one_axis_batch(F, oracle, rng, c_set)
         B0 = [[(A[i][j] + (c if i == j else 0)) % N for j in range(g)]
               for i in range(g)]
         roots = 0
@@ -235,15 +237,23 @@ def main():
     oracle = make_target_only_oracle(F)
     assert len(F) == 9 and len(oracle) == 34
 
-    distribution_independent = check_oracle_distribution(F, logs, oracle)
+    distribution_independent = check_oracle_distribution(F, oracle)
 
     rng = random.Random(20261129)
     stats = Counter()
     attempts = []
     for _ in range(2000):
         d = rng.randrange(N)
-        status, count, _ = recover_target(d, F, logs, oracle, rng)
-        stats[status] += 1
+        status, count, out, recovered_logs = recover_target(ec_mul(d, G), F, oracle, rng)
+        if status == "ok":
+            if recovered_logs != logs:
+                stats["wrong-factor-base-logs"] += 1
+            elif out != d:
+                stats["wrong-target"] += 1
+            else:
+                stats["ok"] += 1
+        else:
+            stats[status] += 1
         attempts.append(count)
     assert stats["wrong-factor-base-logs"] == 0
     assert stats["wrong-target"] == 0
@@ -254,8 +264,9 @@ def main():
     max_singular_retries = 0
     for d in range(N):
         for retry in range(100):
-            status, _count, out = recover_target(d, F, logs, oracle, rng)
+            status, _count, out, recovered_logs = recover_target(ec_mul(d, G), F, oracle, rng)
             if status == "ok":
+                assert recovered_logs == logs
                 assert out == d
                 recovered.add(d)
                 max_singular_retries = max(max_singular_retries, retry)
@@ -275,8 +286,9 @@ def main():
         Q_A = ec_add(Q, ec_neg(ec_mul(A0, G)))
         assert Q_A == ec_mul(d, G)
         for retry in range(100):
-            status, _count, out = recover_target(d, F, logs, oracle, interval_rng)
+            status, _count, out, recovered_logs = recover_target(Q_A, F, oracle, interval_rng)
             if status == "ok":
+                assert recovered_logs == logs
                 assert out == d
                 assert A0 + out < A0 + W
                 assert ec_mul(A0 + out, G) == Q
@@ -288,7 +300,7 @@ def main():
             raise AssertionError("interval target did not recover")
 
     root_bound_worst = check_determinant_root_bound(
-        F, logs, oracle, random.Random(20261202), trials=100
+        F, oracle, random.Random(20261202), trials=100
     )
 
     print({
