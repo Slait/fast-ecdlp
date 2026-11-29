@@ -207,3 +207,8 @@ Decision: promote **W-YHASH-FULL-RIEMANN-ROCH-NORM-BOOLEAN** to the highest-prio
 GitHub branch w-hash-pd2-sorted-closure:
 - report: research/W_HASH_FULL_RIEMANN_ROCH_NORM_BOOLEAN_CYCLE14_2026-11-30.md
 - extended test: research/test_w_hash_yhash_pell_abel.py
+
+
+GitHub branch w-hash-pd2-sorted-closure:
+- report commit: 824d42e03a4dc6259d66e8421cbad24e54cf7065
+- extended test harness commit: 208388fba57b8afbc139fb907fc292fe9ea05677
