@@ -265,11 +265,18 @@ def main():
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     from sage.env import SAGE_VERSION
+    support_y_values = sorted(
+        {int(y) for _x, y, _t, _sy in table}
+        | {int((-y) % p) for _x, y, _t, _sy in table}
+    )
     result = {
         **canonical, "hash_config_sha256": digest, "sage_version": SAGE_VERSION,
         "curve_b": str(args.curve_b), "root_statistics": root_stats,
         "curve_statistics": curve_stats, "total_build_seconds": total,
         "table_order": "ascending x; permanent zero-based index",
+        "support_y_count": len(support_y_values),
+        "support_y_values": [str(y) for y in support_y_values],
+        "support_y_rule": "sign closure of HASH-selected y values with rational cubic lift",
         "factor_base": [
             {"index": i, "x": str(x), "y_canonical": str(y),
              "hash_value": str(t), "hash_source_y": str(sy)}
