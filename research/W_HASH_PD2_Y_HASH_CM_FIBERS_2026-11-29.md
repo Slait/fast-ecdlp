@@ -239,3 +239,27 @@ The full signed CM block of six points admits an invertible C3 x C2 transform in
 The equivalent small-field referee passed 49 principal, 47 nonprincipal and 47 repeated-point cases over F_163; the six channels matched exactly. Under the uniform 24-subset baseline with M=3607 CM orbits, 93.807% of subsets use 24 distinct orbits and the expected number of complete same-sign CM triples is 8.64e-6. These are baseline combinatorics, not a proof of the planted-witness distribution.
 
 Production CountHash, secp256k1 benchmarking, Lean formalization, and the 2^25.18 query-cost gate remain open.
+
+
+## 10. Cycle 5 addendum — interval endpoints and Kummer membership counter
+
+Detailed report: research/W_HASH_INTERVAL_ENDPOINT_COUNTER_CYCLE5_2026-11-30.md.
+Referee: research/test_interval_endpoint_kummer_counter.py.
+
+For an interval [a,b], width W=b-a+1, normalize R=Q-[a]G=[d]G and form
+T=[2]Q-[a+b]G=[2d-(W-1)]G. The scalar v=2d-(W-1) is centered, has |v|<=W-1 and fixed parity. The homogeneous Kummer polynomial
+\[
+\Pi_W(X,Z)=Z^{[W\ {\rm odd}]}\prod_{0<j<W,\ j\equiv W-1\ (2)}(X-x([j]G)Z)
+\]
+vanishes at the Kummer coordinate of T iff the discrete logarithm lies in [a,b]. Its degree is ceil(W/2).
+
+Small-field referee on E/F_163, order 139, G=(2,34), zeta=58, lambda=96: intervals [0,20], [17,56], [50,99], [100,128], [5,14] all classified all 139 scalars exactly; every planted key was recovered by the ceil(W/2)-entry Kummer lookup. The endpoint difference and first group-moment identities also passed.
+
+This is only an interval-membership polynomial. Since Q is promised to be in the interval, its value is zero by construction; recovering the index j still needs a linear-size root table or an equivalent decoder. Root generation is Theta(W) group additions; a dense polynomial has Theta(W) coefficients. No production solve or CountHash code was changed.
+
+A Euclidean floor-sum count of CM-orbit intersections on the centered parity interval gives, for secp256k1:
+- W=2^67: zero intersections for each of lambda, lambda^2, -lambda, -lambda^2;
+- W=2^140: 16,777,212 intersections per map, fraction 1.2037059283e-35.
+Thus the extra order-three CM action does not reduce the target interval by a useful factor. The negation/reflection fold is the only systematic interval-preserving symmetry found.
+
+Cycle 5 decision: retain as an exact verifier only; do not integrate into solve. The remaining research question is a compressed decoder for the Kummer root index j using HASH support, with full preprocessing/query/recovery cost. W-HASH production acceleration remains OPEN.
