@@ -99,6 +99,63 @@ def decode_signed_multiplicities(A, B, D, R, canonical_y):
     return recovered
 
 
+
+def poly_add_local(a, b):
+    out = [0] * max(len(a), len(b))
+    for i, x in enumerate(a):
+        out[i] = (out[i] + x) % P
+    for i, x in enumerate(b):
+        out[i] = (out[i] + x) % P
+    while len(out) > 1 and out[-1] == 0:
+        out.pop()
+    return out
+
+
+def poly_scale_local(a, scalar):
+    out = [(x * scalar) % P for x in a]
+    while len(out) > 1 and out[-1] == 0:
+        out.pop()
+    return out
+
+
+def poly_pow_local(a, exponent):
+    out = [1]
+    for _ in range(exponent):
+        out = poly_mul(out, a, P)
+    return out
+
+
+def reduce_x3_T(poly):
+    """Reduce G(X) modulo X^3-T into g0(T)+g1(T)X+g2(T)X^2."""
+    out = [[0], [0], [0]]
+    for i, coefficient in enumerate(poly):
+        quotient, residue = divmod(i, 3)
+        term = [0] * quotient + [coefficient]
+        out[residue] = poly_add_local(out[residue], term)
+    return out
+
+
+def cubic_norm_x3_T(g0, g1, g2):
+    """Norm of g0+g1 X+g2 X^2 in F_p[X]/(X^3-T)."""
+    T = [0, 1]
+    term0 = poly_pow_local(g0, 3)
+    term1 = poly_mul(T, poly_pow_local(g1, 3), P)
+    term2 = poly_mul(poly_pow_local(T, 2), poly_pow_local(g2, 3), P)
+    term3 = poly_scale_local(
+        poly_mul(T, poly_mul(g0, poly_mul(g1, g2, P), P), P), 3
+    )
+    return poly_add_local(poly_add_local(term0, term1),
+                          poly_add_local(term2, [(-x) % P for x in term3]))
+
+
+def compose_x3(poly):
+    out = [0] * (3 * (len(poly) - 1) + 1)
+    for i, coefficient in enumerate(poly):
+        out[3 * i] = coefficient
+    while len(out) > 1 and out[-1] == 0:
+        out.pop()
+    return out
+
 def main():
     coeffs = sample_hash_coefficients(P, SEED)
     assert len(coeffs) == 48 and coeffs[-1] != 0
@@ -162,6 +219,93 @@ def main():
     for _ in range(4):
         F_base_4 = poly_mul(F_base_4, F_base, P)
 
+    # Exact CM-orbit support compression: F_B(X)=F_T(X^3).
+    orbit_values = sorted({
+        (y * y - B_CURVE) % P for y in selected_y
+        if (y * y - B_CURVE) % P != 0
+        and pow((y * y - B_CURVE) % P, (P - 1) // 3, P) == 1
+    })
+    F_orbit = [1]
+    for t in orbit_values:
+        F_orbit = poly_mul(F_orbit, [(-t) % P, 1], P)
+    assert F_base == compose_x3(F_orbit)
+    assert len(x_seeds) == 3 * len(orbit_values)
+
+    x_by_t = {t: sorted(x for x in x_seeds if pow(x, 3, P) == t)
+              for t in orbit_values}
+    canonical_y_by_t = {
+        t: min(y for x, y in base if pow(x, 3, P) == t)
+        for t in orbit_values
+    }
+    assert all(len(xs) == 3 for xs in x_by_t.values())
+
+    # Orbit-major code: orbit id | 2-bit CM branch | sign.
+    orbit_code_width = max(1, (len(orbit_values) - 1).bit_length()) + 3
+    orbit_enc = []
+    orbit_points = []
+    for orbit_index, t in enumerate(orbit_values):
+        yc = canonical_y_by_t[t]
+        for branch, x in enumerate(x_by_t[t]):
+            for sign in (0, 1):
+                orbit_enc.append(format(
+                    (orbit_index << 3) | (branch << 1) | sign,
+                    f"0{orbit_code_width}b"
+                ))
+                orbit_points.append((x, yc if sign == 0 else (-yc) % P))
+    assert set(orbit_points) == base and len(set(orbit_points)) == len(base)
+
+    orbit_prefix_rng = random.Random(0x0B17)
+    orbit_ids = [orbit_prefix_rng.randrange(len(orbit_enc)) for _ in range(24)]
+    orbit_bits = "".join(orbit_enc[i] for i in orbit_ids)
+    orbit_prefix_checks = 0
+    for cut in range(len(orbit_bits) + 1):
+        decoded = decode_bit_prefix(orbit_bits[:cut], orbit_code_width, orbit_enc)
+        assert decoded is not None
+        fixed, allowed = decoded
+        full, rem = divmod(cut, orbit_code_width)
+        assert fixed == tuple(orbit_ids[:full])
+        if rem:
+            assert allowed is not None and orbit_ids[full] in allowed
+        else:
+            assert allowed is None
+        orbit_prefix_checks += 1
+
+    # Random degree-24 divisors: cubic norm maps x-support roots to orbit roots.
+    support_rng = random.Random(0x51A7)
+    support_tests = 500
+    x_seed_set = set(x_seeds)
+    orbit_set = set(orbit_values)
+    for _ in range(support_tests):
+        roots = [support_rng.choice(x_seeds) for _ in range(24)]
+        G = [1]
+        H_expected = [1]
+        for x in roots:
+            G = poly_mul(G, [(-x) % P, 1], P)
+            H_expected = poly_mul(H_expected, [(-(x**3 % P)) % P, 1], P)
+        g0, g1, g2 = reduce_x3_T(G)
+        H = cubic_norm_x3_T(g0, g1, g2)
+        assert H == H_expected
+        assert all(x in x_seed_set for x in roots)
+        assert all(pow(x, 3, P) in orbit_set for x in roots)
+
+    outside_x = sorted({x for x, _y in curve_points if x not in x_seed_set})
+    invalid_support_tests = 0
+    if outside_x:
+        for _ in range(100):
+            roots = [support_rng.choice(x_seeds) for _ in range(23)]
+            roots.append(support_rng.choice(outside_x))
+            G = [1]
+            H_expected = [1]
+            for x in roots:
+                G = poly_mul(G, [(-x) % P, 1], P)
+                H_expected = poly_mul(H_expected, [(-(x**3 % P)) % P, 1], P)
+            g0, g1, g2 = reduce_x3_T(G)
+            H = cubic_norm_x3_T(g0, g1, g2)
+            assert H == H_expected
+            assert any(x not in x_seed_set for x in roots)
+            assert any(pow(x, 3, P) not in orbit_set for x in roots)
+            invalid_support_tests += 1
+
     rng = random.Random(20261130)
     base_points = sorted(base)
     tested = repeated_x = repeated_points = opposite_sign = 0
@@ -216,6 +360,12 @@ def main():
         "selected_signed_y_values": len(selected_y),
         "canonical_x_seeds": len(x_seeds),
         "signed_factor_base_size": len(base),
+        "orbit_count": len(orbit_values),
+        "orbit_support_degree": len(orbit_values),
+        "orbit_code_width": orbit_code_width,
+        "orbit_prefix_decoder_checks": orbit_prefix_checks,
+        "orbit_support_tests": support_tests * 24,
+        "invalid_orbit_support_tests": invalid_support_tests,
         "point_code_width": width,
         "prefix_decoder_checks": prefix_checks,
         "pell_abel_trials": tested,
