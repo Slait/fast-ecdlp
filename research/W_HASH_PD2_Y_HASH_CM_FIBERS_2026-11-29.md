@@ -293,3 +293,16 @@ Decision: short linear Padé is ruled out globally; adjacent HASH transition is 
 
 
 Additional exact bound in Cycle 6.1: if a fixed rational function r on E returns every interval offset j on [A,A+W), then r(P+G)-r(P)-1 has W-1 zeros and pole degree <=2 deg(poles(r)); iterating a hypothetical identity around the order-n subgroup contradicts n!=0 in F_p. Hence deg(poles(r)) >= ceil((W-1)/2). A fixed rational expression of total degree D in m+1 adjacent degree-47 HASH values has pole degree <=282D(m+1), so D >= (W-1)/(564(m+1)). For three consecutive HASH values this is D>2^56.27 at W=2^67 and D>2^129.27 at W=2^140. This excludes fixed low-degree rational/Padé formulas as universal interval-index decoders, but not target-dependent algorithms or general combinatorial methods. Details in the Cycle 6.1 follow-up report.
+
+
+## 2026-11-30 Cycle 7 — birational adjacent-HASH coordinate decoder
+
+Detailed audit: [research/W_HASH_PAIR_BIRATIONAL_COORDINATE_DECODER_CYCLE7_2026-11-30.md](research/W_HASH_PAIR_BIRATIONAL_COORDINATE_DECODER_CYCLE7_2026-11-30.md).
+
+The user reports that the corrected adjacent pair \((h(y(P)),h(y(P+G)))\) has a minimal relation of bidegree (141,141), is birational in general position, and supports candidate-list coordinate recovery (40 secp256k1 and 417 toy checks; reported 25–40 ms). These implementation results have not yet been independently reproduced from source. The component remains outside production solve; Generic and the factor base are unchanged.
+
+New deduction: the image curve in \(\mathbb P^1\times\mathbb P^1\), if irreducible of bidegree (141,141) and birationally normalized by E, has arithmetic genus 19600 and total singularity delta invariant 19599. The birational map conjugates translation by G to an automorphism on the normalization, so the orbit-index problem is unchanged.
+
+For a fixed rational expression \(A(U,V)/B(U,V)\) of bidegree at most (D,D) in the adjacent HASH pair that returns every offset on an interval of width W, the pole-divisor argument gives \(D\ge(W-1)/1128\). Thus log2 D >=56.8604 for W=2^67 and >=129.8604 for W=2^140. This rules out a fixed low-degree rational/Padé index decoder in the pair, not target-dependent or general combinatorial methods.
+
+Next bounded question: derive and cost the induced translation/jump map on the HASH image; stop if it merely reconstructs P, adds G, and re-encodes at higher cost.
