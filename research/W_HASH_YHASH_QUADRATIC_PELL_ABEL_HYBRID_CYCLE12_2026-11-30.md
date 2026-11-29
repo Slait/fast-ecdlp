@@ -198,7 +198,7 @@ Across both tests:
 - the existing point-code map (index<<1 | sign) round-trips every signed table entry, and all 169 prefix lengths are checked per toy table (small-table code width 7);\n- the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
 - every selected nonzero rational cubic fiber contributes all three x-roots;
 - the Pell–Abel norm and target boundary are checked using confluent local jets;
-- the local branch-order decoder recovers the **entire original signed multiset exactly** in all 3,971 valid trials;
+- the local branch-order decoder subtracts the fixed -R zero when x_i=u and recovers the **entire original signed multiset exactly** in all 3,971 valid trials (223 target-x collisions included);
 - \(G\mid F_{\mathcal B_y}^{4}\) is checked exactly;
 - repeated x, repeated signed points, and opposite signs at the same x are included;
 - neutral targets are skipped as the separate R=O case.
