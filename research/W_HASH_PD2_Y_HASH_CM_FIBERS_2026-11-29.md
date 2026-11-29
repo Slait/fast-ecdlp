@@ -226,3 +226,16 @@ The CM-coordinate Generic/prefix check used \(E/\mathbb F_{163}\), subgroup orde
 The Sage secp256k1 base builder has also been corrected to quotient selected y-roots by \(y\sim-y\) before counting CM orbits. If both signs are HASH-selected, the orbit is now counted once rather than twice. The permanent x-index table remains sorted and sign-closed.
 
 Cycle 2 status: **local norm decoder and toy CM/Generic transfer PASS; fast supported-norm generator, secp256k1 table benchmark, Lean proof, and finite CountHash cost remain OPEN.**
+
+
+## 9. Cycle 4 addendum — AG jet matrix and CM six-channel transform
+
+The detailed Cycle 4 audit is in research/W_HASH_PD2_AG_CODE_CM_TRANSFORM_CYCLE4_2026-11-29.md; its standalone referee is research/test_hash_y_ag_code_cm_transform.py.
+
+The exact repeated-point criterion is the rank of the 25-by-25 confluent jet matrix for Z=D+[-R]: rank 24 iff Z~25O, equivalently the 24-point divisor sums to R. Ordinary evaluation rows are insufficient for repeated points.
+
+The full signed CM block of six points admits an invertible C3 x C2 transform into six univariate evaluation channels with degree bounds (4,3,3,3,3,3). This preserves rank but not Hamming sparsity; a one-point support in one CM block becomes dense across all six channels. It is therefore a representation improvement, not a CountHash speedup.
+
+The equivalent small-field referee passed 49 principal, 47 nonprincipal and 47 repeated-point cases over F_163; the six channels matched exactly. Under the uniform 24-subset baseline with M=3607 CM orbits, 93.807% of subsets use 24 distinct orbits and the expected number of complete same-sign CM triples is 8.64e-6. These are baseline combinatorics, not a proof of the planted-witness distribution.
+
+Production CountHash, secp256k1 benchmarking, Lean formalization, and the 2^25.18 query-cost gate remain open.
