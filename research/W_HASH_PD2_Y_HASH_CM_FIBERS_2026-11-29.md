@@ -263,3 +263,17 @@ A Euclidean floor-sum count of CM-orbit intersections on the centered parity int
 Thus the extra order-three CM action does not reduce the target interval by a useful factor. The negation/reflection fold is the only systematic interval-preserving symmetry found.
 
 Cycle 5 decision: retain as an exact verifier only; do not integrate into solve. The remaining research question is a compressed decoder for the Kummer root index j using HASH support, with full preprocessing/query/recovery cost. W-HASH production acceleration remains OPEN.
+
+
+## 11. Cycle 6 addendum — HASH sequence and interval resultant
+
+Detailed report: research/W_HASH_INTERVAL_HASH_SEQUENCE_RESULTANT_CYCLE6_2026-11-30.md. Referee: research/test_hash_interval_sequence_resultant.py.
+
+Using the exact saved secp256k1 configuration (48 coefficients, degree 47, Y=10821), 2048 consecutive multiples were generated. For h(y([j]G)), BM order on 512 values was 256, but that recurrence failed on all next 512 values; the full 1024-value sequence had order 512. The negative-y sequence, trace, norm and odd-index sequence likewise had order 512 on 1024 values. A one-step rational map A(s_j)/B(s_j), deg A,B<=47, was ruled out on 511 adjacent pairs by a full-rank 511x96 coefficient matrix (rank96).
+
+On E/F_163, #E=139, five random degree-47 hashes had full-cycle BM order139 over four repetitions. A one-cycle fit (order70) did not represent the full periodic sequence. Three consecutive hash values uniquely fingerprinted the 139 toy indices, but the mapping still requires a 139-entry lookup or a separate inverse.
+
+For h(Y)=E(Y^2)+Y O(Y^2), define H_T(X)=(E(X^3+7)-T)^2-(X^3+7)O(X^3+7)^2. For even W and J_W={1,3,...,W-1},
+Res_X(Pi_W(X),H_T(X)) = product_{j in J_W}(h(y([j]G))-T)(h(-y([j]G))-T), hence degree exactly W. The resultant's roots are hash values, not scalar-index labels. Toy interval [1,40]: degree40, 25 distinct roots, multiplicity histogram 12x1, 11x2, 2x3; gcd with product_{t=0}^{11}(T-t) has degree1; all 40 interval keys hit, with 56 hash-collision false positives among 98 tested outside points.
+
+A single h(Y)-t fiber has at most47 y-roots and at most141 rational x-lift points, but factorization does not recover their scalar indices. No Padé/factorization decoder or speedup over interval Kangaroo obtained. Production solve unchanged; Generic predicate unchanged. Committed referee CI not run in this cycle.
