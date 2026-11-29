@@ -210,3 +210,16 @@ Res_X(Pi_W(X), H_T(X)) = product_{j=1,3,...,W-1}(h(y([j]G))-T)(h(-y([j]G))-T),
 hence degree W in T. It records HASH values but not scalar-index labels. On E/F_163, #E=139, the degree-40 toy resultant for [1,40] has 25 distinct roots and gcd degree 1 with the Y=12 bucket polynomial. A single HASH fiber has <=47 y-roots and <=141 rational x-lifts, but factorization does not decode their scalar indices.
 
 No compressed root-index decoder or interval speedup was obtained. Production solve is unchanged; Generic remains unchanged. Next bounded cycle: derive the multivariable algebraic correspondence among h(y(P)), h(y(P+G)), h(y(P+2G)) and test whether it gives a single-valued inverse and scalar-index decoder.
+
+
+## 2026-11-30 Cycle 7 — birational adjacent-HASH coordinate decoder
+
+Detailed audit: [research/W_HASH_PAIR_BIRATIONAL_COORDINATE_DECODER_CYCLE7_2026-11-30.md](research/W_HASH_PAIR_BIRATIONAL_COORDINATE_DECODER_CYCLE7_2026-11-30.md).
+
+The user reports that the corrected adjacent pair \((h(y(P)),h(y(P+G)))\) has a minimal relation of bidegree (141,141), is birational in general position, and supports candidate-list coordinate recovery (40 secp256k1 and 417 toy checks; reported 25–40 ms). These implementation results have not yet been independently reproduced from source. The component remains outside production solve; Generic and the factor base are unchanged.
+
+New deduction: the image curve in \(\mathbb P^1\times\mathbb P^1\), if irreducible of bidegree (141,141) and birationally normalized by E, has arithmetic genus 19600 and total singularity delta invariant 19599. The birational map conjugates translation by G to an automorphism on the normalization, so the orbit-index problem is unchanged.
+
+For a fixed rational expression \(A(U,V)/B(U,V)\) of bidegree at most (D,D) in the adjacent HASH pair that returns every offset on an interval of width W, the pole-divisor argument gives \(D\ge(W-1)/1128\). Thus log2 D >=56.8604 for W=2^67 and >=129.8604 for W=2^140. This rules out a fixed low-degree rational/Padé index decoder in the pair, not target-dependent or general combinatorial methods.
+
+Next bounded question: derive and cost the induced translation/jump map on the HASH image; stop if it merely reconstructs P, adds G, and re-encodes at higher cost.
