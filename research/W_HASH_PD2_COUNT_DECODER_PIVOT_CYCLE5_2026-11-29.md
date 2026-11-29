@@ -130,3 +130,36 @@ A candidate must beat the 2^25.18 per-count-call ceiling after setup, factor-bas
 - No secp256k1 target-only decoder has been implemented or benchmarked.
 - No production CountHash finite-cost proof exists.
 - No BSGS/Kangaroo speedup is claimed.
+
+
+## 8. Exact characteristic-zero rank obstruction for group convolution
+
+There is a deterministic strengthening of the generic-group observation.
+
+Identify the prime-order cyclic group with exponents modulo n, only for this proof. Let the signed factor-base measure be
+\[
+\mu=\sum_{P\in\mathcal B} m_P\,\delta_P,
+\]
+where the coefficients \(m_P\) are nonnegative integers, the support is a proper subset of G, and not all group elements occur. The corresponding convolution operator on \(\mathbb C[G]\) is diagonalized by the n characters. Its eigenvalue at character \(\chi_k\) is
+\[
+\widehat\mu(\chi_k)=\sum_{P\in\mathcal B}m_P\chi_k(P).
+\]
+
+For \(k\ne0\), \(\chi_k\) is a primitive n-th root character because n is prime. Write \(\zeta\) for a primitive n-th root and
+\[
+f(X)=\sum_{j=0}^{n-1}m_jX^j,\qquad m_j\in\mathbb Z_{\ge0}.
+\]
+If \(f(\zeta^k)=0\), the irreducible cyclotomic polynomial
+\[
+\Phi_n(X)=1+X+\cdots+X^{n-1}
+\]
+must divide f over \(\mathbb Q[X]\). Since deg f<=n-1, this forces f=c\Phi_n, i.e. all m_j=c. That contradicts sparse proper support unless c=0 and \(\mu=0\). The trivial character eigenvalue is \(\sum m_j>0\). Hence every eigenvalue is nonzero:
+\[
+\boxed{\operatorname{rank}_{\mathbb C}T_\mu=n.}
+\]
+
+Thus for any nonempty proper factor base in a prime-order cyclic group, the exact group-state convolution operator has full rank over characteristic zero. The CM triple support does not change this conclusion. This rules out an exact characteristic-zero low-rank compression of the global group-state DP based solely on the factor-base convolution.
+
+Scope: a particular finite field \(\mathbb F_q\) can have accidental rank loss if q divides the integer convolution determinant; the argument does not exclude a specially engineered modulus-specific algebraic method. It does show that no characteristic-zero low-rank factorization exists and that any claimed finite-field rank drop must be proved for the actual q, not inferred from CM.
+
+This strengthens the cycle decision: do not continue generic group-state DP or a tensor contraction whose only separator is the full factor-base convolution. The remaining candidate must use genuinely coordinate-level algebra of the degree-47 fibers before collapsing to the abstract group.
