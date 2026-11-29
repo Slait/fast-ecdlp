@@ -116,7 +116,7 @@ def decode_bit_prefix(prefix_bits, width, enc):
         return None
     full = len(prefix_bits) // width
     rem = len(prefix_bits) % width
-    if full > 24:
+    if full > 24 or (full == 24 and rem):
         return None
     chunks = [prefix_bits[i * width:(i + 1) * width] for i in range(full)]
     lookup = {s: i for i, s in enumerate(enc)}
