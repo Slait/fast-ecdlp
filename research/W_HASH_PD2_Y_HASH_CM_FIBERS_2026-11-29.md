@@ -1,0 +1,192 @@
+# W-HASH — 20-minute Cycle 1: y-HASH factor base and CM-fiber audit
+
+Date: 2026-11-29
+Branch: w-hash-pd2-sorted-closure
+
+Status: **exact structural candidate + small-field referee PASS; secp256k1 Sage run and fast CountHash remain OPEN.** This cycle does not claim a production solver or a BSGS speedup.
+
+## 1. Critical correction: the x-HASH base is half the size used in the prior audit
+
+The current constructor hashes x:
+\[
+T_x=\{x\in\mathbb F_p:h(x)\in[0,Y)\},
+\qquad
+\mathcal B_x=\{\pm(x,y):x\in T_x,\ y^2=x^3+7\}.
+\]
+The per-fiber root count is about \(Y\), but only about half the x-values have \(x^3+7\) square. The observed secp256k1 run therefore has:
+- 10,763 HASH x-roots before curve lifting;
+- 5,416 canonical x-points after the quadratic-residue test;
+- 10,832 signed points after adding both signs.
+
+In McGuire–Mueller Algorithm 4.1, \(s=|\mathcal F|\) is the number of canonical unsigned factor-base representatives; the \(2^{m-1}\) sign choices are counted separately. Therefore the correct parameter for the current x-HASH table is \(s=5,416\), **not** 10,832.
+
+For \(m=24\), secp256k1 group order \(n\), the paper's random-like relation-count heuristic is
+\[
+\lambda(s)=\frac{2^{23}s^{24}}{n\,24!}.
+\]
+At \(s=5,416\):
+\[
+\log_2\lambda=-14.36537,\qquad
+\lambda\approx4.73798\cdot10^{-5}.
+\]
+Also \(s=5,416 < (m-2)\log_2 n\approx5,632\), so the stated size condition in Heuristic Result 6.12 is not met. The earlier branch note that substituted the signed-point count for \(s\) was incorrect. This is a material blocker for a target-only oracle on full-group-uniform training targets.
+
+The formula is a heuristic for random-like factor bases, not a theorem for the present HASH construction.
+
+## 2. New candidate: hash y, then lift through the cubic map
+
+Replace the x-HASH selection by
+\[
+T_y=\{y\in\mathbb F_p:h(y)\in[0,Y)\},
+\]
+and define the sign-closed factor base
+\[
+\mathcal B_y=
+\{\pm(x,y):y\in T_y,\ x^3=y^2-7\}.
+\]
+Deduplicate by x and retain one canonical sign representative per x.
+
+For a random degree-47 h, every fixed y has h(y) uniform in \(\mathbb F_p\), so \(\mathbb E|T_y|=Y\). On secp256k1:
+- \(p\equiv1\pmod3\), so nonzero cubes have either zero or three cube roots;
+- \(7\) is a quadratic nonresidue, so the rational ramification case \(x=0,\ y^2=7\) does not occur;
+- each rational y-fiber with a point therefore consists of exactly three x-values.
+
+The average number of rational x-roots of \(x^3=y^2-7\), over all y, is approximately one (equivalently, there are about \(p\) affine curve points spread over p y-values). Thus
+\[
+\mathbb E|\mathcal B_y/\{\pm1\}|\approx Y,
+\]
+rather than \(Y/2\) for x-HASH. At \(Y=10,821\), the candidate canonical base size is therefore about 10,821, which is above 5,632.
+
+Under the same random-like relation heuristic:
+\[
+\log_2\lambda(10,821)=9.59945,\qquad
+\lambda\approx775.75.
+\]
+The heuristic relation density changes by a factor of about \(1.6373\cdot10^7\) compared with the observed x-HASH table. This is a factor-base density correction, **not** yet a fast search algorithm. The y-HASH base is structured and its relation distribution must be tested independently.
+
+## 3. Exact CM structure in every nontrivial y-fiber
+
+Since \(p\equiv1\pmod3\), choose \(\zeta\in\mathbb F_p\) with
+\[
+\zeta^3=1,\qquad \zeta\ne1.
+\]
+For \(E:y^2=x^3+7\), the map
+\[
+\alpha(x,y)=(\zeta x,y)
+\]
+is an order-three curve automorphism. If \(x\ne0\) and \(x^3=y^2-7\), the three rational points in the y-fiber are
+\[
+P,\quad\alpha(P),\quad\alpha^2(P).
+\]
+As an endomorphism of this j=0 elliptic curve,
+\[
+1+\alpha+\alpha^2=0,
+\]
+hence
+\[
+P+\alpha(P)+\alpha^2(P)=O.
+\]
+
+This is an exact zero-sum CM triple, not a statistical observation. The sign-closed y-HASH factor base is invariant under \(\alpha\) and negation. Therefore its canonical x-table is partitioned into triples with a common canonical y-coordinate. On the prime-order secp256k1 subgroup, \(\alpha\) acts as multiplication by a scalar \(\lambda\in\mathbb F_n\) satisfying
+\[
+\lambda^2+\lambda+1=0.
+\]
+Consequently, if one orbit representative has unknown logarithm \(\ell\), the other two have known relative logarithms \(\lambda\ell\) and \(\lambda^2\ell\). This gives an exact candidate reduction of the relation-matrix unknowns by a factor of three: store one logarithm per CM orbit and encode each point by coefficient \(1,\lambda,\lambda^2\), with a sign.
+
+This compression is exact for the logarithm system. It does **not** permit dropping orbit members from CountHash: ordered Generic validity and prefix counts still distinguish the individual points and their positions.
+
+## 4. Small-field independent referee
+
+Added:
+- research/hash_y_factor_base_roots.sage
+- research/test_hash_y_factor_base.py
+
+The Sage constructor uses the same per-fiber degree-47 method as the x-HASH builder:
+\[
+g_t(Y)=\gcd(h(Y)-t,\;Y^p-Y),\quad 0\le t<Y.
+\]
+It then solves the cubic \(X^3-(y^2-7)=0\), deduplicates x-values, sorts permanent indices, and checks every nontrivial three-point CM orbit by elliptic addition.
+
+The Python referee was run over 400 deterministic small-field cases:
+- \(p\in\{109,127,163,181\}\);
+- 100 independent degree-47 coefficient sets per field;
+- \(Y=\lfloor p/4\rfloor\).
+
+All y-HASH constructions agreed exactly with an independent direct definition of the sign-closed base. Every nontrivial rational cubic fiber tested formed a zero-sum CM triple. Mean canonical base sizes across the four fields:
+- y-HASH: 32.6325;
+- x-HASH: 18.3775;
+- aggregate ratio: 1.77568.
+
+The finite-field ratio is a sanity check only; it is not a secp256k1 size measurement. The secp256k1 Sage builder has not yet been run.
+
+## 5. New cubic norm representation for the y-HASH support
+
+The old x-HASH Pell–Abel identity uses the quadratic extension \(\mathbb F_p(x,y)/\mathbb F_p(x)\). For the y-HASH base, the matching representation is the cubic extension
+\[
+\mathbb F_p(E)=\mathbb F_p(y)[x]/(x^3-(y^2-7)).
+\]
+
+Let \(R=(u,v)\) and let \(D=P_1+\cdots+P_{24}\) be a signed y-HASH divisor with sum R. As before, Abel gives a function \(\phi\) with
+\[
+\operatorname{div}(\phi)=D-23[O]-[R].
+\]
+Set \(\psi=(x-u)\phi\). Then
+\[
+\operatorname{div}(\psi)=D+[-R]-25[O].
+\]
+Since \(\operatorname{ord}_O(x)=-2\) and \(\operatorname{ord}_O(y)=-3\), every such \(\psi\) has the unique reduced form
+\[
+\psi=A(y)+B(y)x+C(y)x^2,
+\]
+with
+\[
+\deg A\le8,\qquad\deg B\le7,\qquad\deg C\le7.
+\]
+The pole order 25 forces the leading coefficient of C to be nonzero; normalize C to be monic.
+
+Put \(d(Y)=Y^2-7\). The cubic field norm is
+\[
+\boxed{
+N(Y)=A(Y)^3+d(Y)B(Y)^3+d(Y)^2C(Y)^3
+      -3d(Y)A(Y)B(Y)C(Y).
+}
+\]
+It is monic of degree 25. Its zero divisor is the y-projection of \(D+[-R]\), so
+\[
+\boxed{
+N(Y)=(Y+v)\prod_{i=1}^{24}(Y-y(P_i)).
+}
+\]
+The boundary condition is
+\[
+A(-v)+uB(-v)+u^2C(-v)=0.
+\]
+If \(F_y(Y)\) is the squarefree product of the y-values in \(T_y\cup(-T_y)\), the support condition is
+\[
+N(Y)/(Y+v)\mid F_y(Y)^{24}.
+\]
+
+Conversely, a normalized triple \(A,B,C\) satisfying this norm factorization, the boundary condition, and the support condition determines the zero divisor of \(\psi\), hence a signed 24-point divisor supported on the y-HASH base whose sum is R. The local branch allocation among the three x-roots is supplied by the zero divisor of \(\psi\); the norm polynomial alone records only the y-multiplicities.
+
+This is an exact candidate HashYNorm certificate. It is not yet a fast candidate generator or a CountHash implementation.
+
+## 6. What this cycle establishes
+
+Established:
+1. The previous x-HASH factor-base size used in the generic relation estimate was overstated by a factor of two; the correct unsigned size is 5,416.
+2. A y-HASH construction removes the quadratic-residuosity loss and has expected canonical size about Y.
+3. On secp256k1, the y-HASH base has an exact order-three CM orbit structure and a factor-three logarithm-variable compression.
+4. The matching cubic norm identity has been derived.
+5. Small-field root construction and CM-triple identities passed 400 deterministic cases.
+
+Still open:
+1. Run the Sage/FLINT y-HASH constructor on secp256k1 and record the actual table size, build time, and orbit count.
+2. Independently measure target-sum coverage and multiplicity for the structured CM base; do not substitute the random-base heuristic.
+3. Implement and verify the cubic norm coefficient map and local branch recovery.
+4. Develop a fast generator/count for supported norm polynomials without enumerating all degree-24 divisors.
+5. Prove the actual Generic/prefix-weight transfer and a finite cost below the W=2^140 gate.
+6. Revisit the one-axis shared-c collector with the corrected factor-base dimension and CM-compressed variables.
+
+## 7. Next bounded cycle
+
+**Cycle 2 (≤20 minutes):** implement the exact cubic norm referee on small fields, derive the local branch-valuation decoder for the three x-roots over a repeated y-root, and test whether the CM-orbit compression preserves the full ordered Generic count. No production counter claim until this passes.
