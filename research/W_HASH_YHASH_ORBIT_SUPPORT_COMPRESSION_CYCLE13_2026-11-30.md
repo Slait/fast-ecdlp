@@ -156,3 +156,11 @@ Still OPEN:
 5. prove the full finite cost below the W=2^140 per-query ceiling, including all 361 prefixes if used, setup, retries, memory, and final verification; separately pass W=2^67 competitiveness.
 
 Decision: keep **W-YHASH-ORBIT-SUPPORT-COMPRESSED-PELLABEL** as an OPEN priority candidate. Do not change production solve, do not promote proof statuses, and do not claim a BSGS/Kangaroo speedup.
+
+
+## 7. Reproducibility references
+
+GitHub branch w-hash-pd2-sorted-closure:
+- report commit: e43da79fc7d2d70c3bc5755521b87ba6353992f1
+- extended test harness commit: 756963821358edf554cadabaaac2b83a3c8c6c05
+- harness path: research/test_w_hash_yhash_pell_abel.py
