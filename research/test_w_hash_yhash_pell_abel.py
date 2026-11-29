@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Referee: quadratic x-Pell-Abel norm on the sign-closed y-HASH base.
 
-Uses the exact confluent Pell-Abel referee in
-w_hash_ordered_count_multiset.py and independently decodes the two local
+Uses the exact confluent Pell-Abel referee and point-prefix codec in
+w_hash_ordered_count_multiset.py. It also independently decodes both local
 branches from A(X)+B(X)Y. Small-field test only; no secp256k1 cost claim.
 """
 import hashlib
@@ -13,6 +13,7 @@ from collections import Counter
 
 from w_hash_ordered_count_multiset import (
     ec_add, points_on_curve, pell_abell_certificate, poly_mul, poly_divmod,
+    point_code_map, decode_bit_prefix,
 )
 
 P = int(os.environ.get("W_HASH_TEST_P", "163"))
@@ -112,8 +113,35 @@ def main():
     base = {(x, y) for x, y in curve_points if y in selected_y}
     assert all((x, (-y) % P) in base for x, y in base)
     x_seeds = sorted({x for x, _y in base})
-    canonical_y = {x: min(y, (-y) % P) for x in x_seeds}
+    canonical_y = {x: min(y for xx, y in base if xx == x) for x in x_seeds}
     assert len(base) == 2 * len(x_seeds)  # no rational affine 2-torsion
+
+    # Exact permanent table/index/sign bridge, matching the existing codec.
+    codes = [(i, sign) for i in range(len(x_seeds)) for sign in (0, 1)]
+    width, enc, _lookup = point_code_map(codes, len(x_seeds))
+    table_points = []
+    for i, x in enumerate(x_seeds):
+        yc = canonical_y[x]
+        table_points.extend([(x, yc), (x, (-yc) % P)])
+        assert enc[2*i] == format(i << 1, f"0{width}b")
+        assert enc[2*i+1] == format((i << 1) | 1, f"0{width}b")
+    assert set(table_points) == base and len(set(table_points)) == 2 * len(x_seeds)
+
+    prefix_rng = random.Random(0xC0DE)
+    point_ids = [prefix_rng.randrange(len(enc)) for _ in range(24)]
+    encoded = "".join(enc[i] for i in point_ids)
+    prefix_checks = 0
+    for cut in range(len(encoded) + 1):
+        decoded = decode_bit_prefix(encoded[:cut], width, enc)
+        assert decoded is not None
+        fixed, allowed = decoded
+        full, rem = divmod(cut, width)
+        assert fixed == tuple(point_ids[:full])
+        if rem:
+            assert allowed is not None and point_ids[full] in allowed
+        else:
+            assert allowed is None
+        prefix_checks += 1
 
     # Every nonzero rational cube fiber contributes its complete CM triple.
     for y in selected_y:
@@ -146,16 +174,12 @@ def main():
             skipped_2torsion += 1
             continue
 
-        # Exact norm, target boundary, and confluent local-branch referee.
         cert = pell_abell_certificate(D, R, P, A_CURVE, B_CURVE)
         tested += 1
         if cert is None:
             failures += 1
             continue
         A, B = cert
-
-        # Invert the norm: local orders at y=+y_canonical and -y_canonical
-        # must recover the original signed multiset exactly.
         decode_signed_multiplicities(A, B, D, canonical_y)
         branch_decode_checks += 1
 
@@ -183,6 +207,8 @@ def main():
         "selected_signed_y_values": len(selected_y),
         "canonical_x_seeds": len(x_seeds),
         "signed_factor_base_size": len(base),
+        "point_code_width": width,
+        "prefix_decoder_checks": prefix_checks,
         "pell_abel_trials": tested,
         "repeated_x_trials": repeated_x,
         "repeated_point_trials": repeated_points,
