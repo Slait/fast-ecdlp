@@ -69,7 +69,7 @@ def main() -> None:
     assert result["hash_config_sha256"] == config_digest
     assert result["p"] == str(p) and result["Y"] == Y
     assert result["seed_hex"] == cfg["seed_hex"]
-    assert result["hash_coefficients_low_to_high"] == [str(c) for c in coeffs]
+    assert result["coefficients"] == [str(c) for c in coeffs]
     assert result["sage_version"], "missing Sage version"
     assert result["root_statistics"]["max_fiber_degree"] == 47
 
