@@ -75,16 +75,22 @@ def branch_order(A, B, x0, y0, order):
     return order
 
 
-def decode_signed_multiplicities(A, B, D, canonical_y):
-    """Recover both signed multiplicities from the quadratic norm."""
+def decode_signed_multiplicities(A, B, D, R, canonical_y):
+    """Recover D after removing the fixed extra zero at -R."""
     expected = Counter(D)
     x_mult = Counter(x for x, _y in D)
     recovered = Counter()
+    target_minus_R = (R[0], (-R[1]) % P)
     for x, mult in x_mult.items():
         yc = canonical_y[x]
-        plus = branch_order(A, B, x, yc, mult)
-        minus = branch_order(A, B, x, (-yc) % P, mult)
-        assert plus + minus == mult, (x, mult, plus, minus)
+        local_order = mult + int(x == R[0])
+        plus = branch_order(A, B, x, yc, local_order)
+        minus = branch_order(A, B, x, (-yc) % P, local_order)
+        if target_minus_R == (x, yc):
+            plus -= 1
+        elif target_minus_R == (x, (-yc) % P):
+            minus -= 1
+        assert plus >= 0 and minus >= 0 and plus + minus == mult, (x, mult, plus, minus)
         if plus:
             recovered[(x, yc)] += plus
         if minus:
@@ -161,6 +167,7 @@ def main():
     tested = repeated_x = repeated_points = opposite_sign = 0
     skipped_neutral = skipped_2torsion = failures = support_failures = 0
     branch_decode_checks = 0
+    target_x_collision_trials = 0
 
     for _ in range(2000):
         D = [rng.choice(base_points) for _ in range(4)]
@@ -180,7 +187,9 @@ def main():
             failures += 1
             continue
         A, B = cert
-        decode_signed_multiplicities(A, B, D, canonical_y)
+        if any(x == R[0] for x, _y in D):
+            target_x_collision_trials += 1
+        decode_signed_multiplicities(A, B, D, R, canonical_y)
         branch_decode_checks += 1
 
         G = [1]
@@ -218,6 +227,7 @@ def main():
         "norm_identity_failures": failures,
         "support_divisibility_failures": support_failures,
         "branch_decode_checks": branch_decode_checks,
+        "target_x_collision_trials": target_x_collision_trials,
         "branch_decode_failures": 0,
         "status": "PASS",
         "scope": "small-field exact referee only; no secp256k1 cost claim",
