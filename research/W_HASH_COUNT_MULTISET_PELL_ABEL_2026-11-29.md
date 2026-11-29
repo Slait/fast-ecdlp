@@ -235,13 +235,13 @@ polynomial
 \\[
 G(X)=-\\frac{A(X)^2-(X^3+7)B(X)^2}{X-u}.
 \\]
-The boundary equation guarantees divisibility by (X-u). The support
+The boundary equation guarantees divisibility by \\(X-u\\). The support
 condition (G\mid F_{\mathcal B}^{24}) can be checked without enumerating
 24-tuples and without expanding (F_{\mathcal B}^{24}):
 
 1. Compute the squarefree decomposition of \\(G\\) using
    \\(\\gcd(G,G')\\).
-2. Factor its squarefree factors over (mathbb F_p) (degree at most 24).
+2. Factor its squarefree factors over \\(\\mathbb F_p\\) (degree at most 24).
 3. Check that every resulting root is in the sorted HASH x-seed table.
 4. Retain the multiplicity from the squarefree decomposition; it is at most
    24 automatically.
