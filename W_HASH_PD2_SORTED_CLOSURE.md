@@ -196,3 +196,17 @@ The cost side is also conditional:
 For the residue-guided extraction, a prime modulus q must not divide D*cnt at the root. If the root probe is nonzero, additive splitting guarantees a nonzero child at every prefix; the final full encoding has count 1 and is a valid witness. If the root probe is zero, the result is inconclusive, not proof that the target has no decomposition. A random-prime analysis must bound the chance that q divides D*cnt, including prime divisors of D. The current fixed-q toy does not establish that production bound.
 
 Conclusion: the general one-modulus engine machinery can be reused after the HashEdgeCore value and frame proofs are supplied. The missing work is the HASH-specific network/core/value bridge, the input and index interfaces, and a finite cost analysis. The production restricted counter is not implemented in this branch.
+
+
+## 2026-11-30 Cycle 6 — HASH sequence and interval resultant
+
+Detailed report: [research/W_HASH_INTERVAL_HASH_SEQUENCE_RESULTANT_CYCLE6_2026-11-30.md](research/W_HASH_INTERVAL_HASH_SEQUENCE_RESULTANT_CYCLE6_2026-11-30.md)  
+Referee: [research/test_hash_interval_sequence_resultant.py](research/test_hash_interval_sequence_resultant.py)
+
+Exact secp256k1 HASH configuration (degree 47, 48 coefficients, Y=10821) was used. BM on 512 consecutive values of h(y([j]G)) has order 256 but fails at all 512 next positions; BM on 1024 values has order 512. The odd-index sequence has the same result. A one-step rational recurrence A(s_j)/B(s_j), deg A,B<=47, is excluded on 511 adjacent pairs by rank 96 of a 511x96 system.
+
+For even interval width W, the joint resultant with the Kummer interval polynomial is exactly
+Res_X(Pi_W(X), H_T(X)) = product_{j=1,3,...,W-1}(h(y([j]G))-T)(h(-y([j]G))-T),
+hence degree W in T. It records HASH values but not scalar-index labels. On E/F_163, #E=139, the degree-40 toy resultant for [1,40] has 25 distinct roots and gcd degree 1 with the Y=12 bucket polynomial. A single HASH fiber has <=47 y-roots and <=141 rational x-lifts, but factorization does not decode their scalar indices.
+
+No compressed root-index decoder or interval speedup was obtained. Production solve is unchanged; Generic remains unchanged. Next bounded cycle: derive the multivariable algebraic correspondence among h(y(P)), h(y(P+G)), h(y(P+2G)) and test whether it gives a single-valued inverse and scalar-index decoder.
