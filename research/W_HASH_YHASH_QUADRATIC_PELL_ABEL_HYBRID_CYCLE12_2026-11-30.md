@@ -195,7 +195,8 @@ Results:
 | E/F_127: y²=x³+7 | 60 | 39 | 78 | 1,985 | 316 | 161 | 0 |
 
 Across both tests:
-- the existing point-code map (index<<1 | sign) round-trips every signed table entry, and all 169 prefix lengths are checked per toy table (small-table code width 7);\n- the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
+- the existing point-code map (index<<1 | sign) round-trips every signed table entry, and all 169 prefix lengths are checked per toy table (small-table code width 7);
+- the y-HASH base is checked against the direct sign-closed definition \(h(y)<Y_0\) or \(h(-y)<Y_0\);
 - every selected nonzero rational cubic fiber contributes all three x-roots;
 - the Pell–Abel norm and target boundary are checked using confluent local jets;
 - the local branch-order decoder subtracts the fixed -R zero when x_i=u and recovers the **entire original signed multiset exactly** in all 3,971 valid trials (223 target-x collisions included);
