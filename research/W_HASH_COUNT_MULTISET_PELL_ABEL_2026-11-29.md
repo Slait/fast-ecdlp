@@ -26,6 +26,25 @@ C(R,\pi,q)=
 
 No global distinct-x condition is imposed.
 
+## Relation to the 2026-11-28 exact-DP prototype
+
+The earlier W-HASH-COUNT close-out already implemented the exact dense
+group-state recurrence
+`D_r(S)=sum_{Q in F} admissible(S,Q) D_{r-1}(S+Q)`, with
+`O(m |G| |F|)` transitions and shared suffix layers for prefix extraction.
+It was independently checked on E/F_163, but its secp256k1 state space is
+about `2^273.99` transitions and is infeasible.
+
+The present result is **not** a claim that the dense DP has become fast.
+It factors the same ordered count into (i) a count/enumeration of canonical
+signed multisets satisfying the target sum and (ii) an exact per-multiset
+Generic-order weight. The new contribution is the bounded multiset-state
+weight calculation, its sparse first-bad-edge correction, and the
+Pell–Abel representation of the target-sum divisor. The global task of
+finding or counting all such divisors remains the central unresolved
+problem. This distinction is important: the quotient alone does not reduce
+the worst-case cost of the global subset-sum search.
+
 ## 2. Quotient ordered tuples by their unique multiset
 
 Every ordered tuple has a unique multiplicity vector
