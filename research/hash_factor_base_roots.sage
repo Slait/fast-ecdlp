@@ -83,8 +83,8 @@ def build_hash_seed_roots(p, coefficients, Y):
     R = PolynomialRing(K, "X")
     X = R.gen()
     h = R([K(c) for c in coefficients])
-    if h.is_zero() or h.degree() < 1 or h.degree() > 47:
-        raise ValueError("HASH polynomial must be nonconstant with degree <= 47")
+    if h.is_zero() or h.degree() != 47:
+        raise ValueError("secp256k1 HASH polynomial must have exact degree 47")
 
     roots = []
     total_gcd_degree = 0
@@ -205,6 +205,12 @@ def main():
     Y = parse_integer(cfg["Y"])
     coefficients = [parse_integer(c) for c in cfg["coefficients"]]
     curve_b = parse_integer(args.curve_b)
+    if cfg.get("seed_hex") is not None:
+        seed = bytes.fromhex(cfg["seed_hex"])
+        if len(seed) != 32:
+            raise ValueError("configured HASH seed must contain exactly 32 bytes")
+        if sample_hash_coefficients(p, seed) != coefficients:
+            raise ValueError("HASH coefficients do not match the recorded SHAKE-256 seed")
 
     build_started = time.perf_counter()
     roots, root_stats = build_hash_seed_roots(p, coefficients, Y)
