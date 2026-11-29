@@ -228,7 +228,34 @@ divisibility condition are in bijection with signed HASH multisets of
 size 24 summing to R. This is an exact symmetric replacement for the
 ordered addition chain; it does not impose distinct x-coordinates.
 
-### 3.1 Candidate network structure
+### 3.1 Fast support verification for a candidate norm
+
+For a candidate normalized pair (A,B), first compute the monic degree-24
+polynomial
+[
+G(X)=-\frac{A(X)^2-(X^3+7)B(X)^2}{X-u}.
+]
+The boundary equation guarantees divisibility by (X-u). The support
+condition (G\mid F_{\mathcal B}^{24}) can be checked without enumerating
+24-tuples and without expanding (F_{\mathcal B}^{24}):
+
+1. Compute the squarefree decomposition of (G) using
+   (gcd(G,G')).
+2. Factor its squarefree factors over (mathbb F_p) (degree at most 24).
+3. Check that every resulting root is in the sorted HASH x-seed table.
+4. Retain the multiplicity from the squarefree decomposition; it is at most
+   24 automatically.
+
+Since (F_{\mathcal B}) is squarefree and splits into exactly the HASH
+x-seeds, this is equivalent to (G\mid F_{\mathcal B}^{24}), including
+repeated roots. For secp256k1 no rational affine 2-torsion point occurs, so
+every table x-seed has two signed lifts.
+
+This is a fast *candidate verifier* (small-degree factorization plus at most
+24 table lookups), not a candidate generator. Finding the normalized
+(A,B) remains the hard problem.
+
+### 3.2 Candidate network structure
 
 A possible HashNormEdgeCore can use:
 - nondecreasing x-seeds \(x_1\le\cdots\le x_{24}\), with zero gaps allowed;
