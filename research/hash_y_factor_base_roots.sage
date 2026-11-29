@@ -119,15 +119,26 @@ def build_y_hash_curve_base(roots, p, curve_b=7, verify_cm=True):
     if zeta == 1 or zeta**2 + zeta + 1 != 0:
         raise ArithmeticError("failed to construct primitive cube root of unity")
 
-    # Each x is inserted once, even if both y and -y are HASH roots.
+    # First quotient the selected y-roots by y ~ -y. The sign-closed
+    # factor base contains one canonical y representative per orbit, so CM
+    # orbit counts must not double-count when both signs were HASH-selected.
+    canonical_y_sources = {}
+    for y_int, t_int in roots:
+        y = K(y_int)
+        y_neg = -y
+        y_canon = y if ZZ(y) <= ZZ(y_neg) else y_neg
+        canonical_y_sources.setdefault(ZZ(y_canon), []).append((ZZ(y_int), ZZ(t_int)))
+
+    # Each x is inserted once; each non-ramified canonical y contributes
+    # either zero or one complete order-three CM orbit.
     sources = {}
     cm_orbits = 0
     cubic_incidences = 0
     zero_cubic_fibers = 0
     started = time.perf_counter()
 
-    for y_int, t_int in roots:
-        y = K(y_int)
+    for y_canon_int, source_rows in canonical_y_sources.items():
+        y = K(y_canon_int)
         d = y**2 - K(curve_b)
         cubic = X**3 - d
         x_roots = cubic.roots(multiplicities=True)
@@ -151,11 +162,14 @@ def build_y_hash_curve_base(roots, p, curve_b=7, verify_cm=True):
                     raise ArithmeticError("CM orbit does not sum to O")
             cm_orbits += 1
             cubic_incidences += 3
+
+        # Store the actual selected source y and its hash value for provenance.
+        source_y, source_t = min(source_rows, key=lambda z: (z[1], z[0]))
         for x, mult in x_roots:
             if mult not in (1, 3):
                 raise ArithmeticError("unexpected cubic multiplicity")
             key = ZZ(x)
-            sources.setdefault(key, []).append((ZZ(y), ZZ(t_int)))
+            sources.setdefault(key, []).append((ZZ(y), source_t, source_y))
 
     table = []
     for x_int, srcs in sources.items():
@@ -165,27 +179,30 @@ def build_y_hash_curve_base(roots, p, curve_b=7, verify_cm=True):
             raise ArithmeticError("cubic lift failed the curve equation")
         y0 = rhs.sqrt()
         ycanon = min(ZZ(y0), ZZ(-y0))
-        # Store a selected source y/t for provenance. Sign closure means the
-        # opposite point is also in the factor base even if h(-y) is not small.
-        source_y, source_t = min(srcs, key=lambda z: (z[1], z[0]))
-        if K(source_y)**2 != rhs:
+        source_y_canon, source_t, source_y = min(srcs, key=lambda z: (z[1], z[2]))
+        if K(source_y)**2 != rhs or K(source_y_canon)**2 != rhs:
             raise ArithmeticError("source y does not lift this x")
+        if ycanon != source_y_canon:
+            raise ArithmeticError("canonical y does not match the CM orbit representative")
         table.append((x_int, ycanon, source_t, source_y))
 
     table.sort(key=lambda row: row[0])
     xs = [row[0] for row in table]
     if len(xs) != len(set(xs)):
         raise ArithmeticError("duplicate x in Y-HASH factor base")
+    if xs != sorted(xs):
+        raise ArithmeticError("Y-HASH table is not sorted")
     return table, {
+        "selected_y_roots": len(roots),
+        "canonical_sign_closed_y_orbits": len(canonical_y_sources),
         "canonical_x_count": len(table),
         "signed_point_count": 2 * len(table),
-        "cm_zero_sum_orbits_from_selected_y": cm_orbits,
+        "cm_zero_sum_orbits": cm_orbits,
         "cubic_root_incidences": cubic_incidences,
         "ramified_y_fibers": zero_cubic_fibers,
         "curve_lift_seconds": time.perf_counter() - started,
         "membership_rule": "h(y(P))<Y OR h(-y(P))<Y; include both signs",
     }
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -214,7 +231,7 @@ def main():
         }
         with open(args.new_config_out, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-            f.write("\\n")
+            f.write("\n")
         print(json.dumps({"config": args.new_config_out, "Y": int(args.Y),
                           "hash_id": cfg["hash_id"]}, indent=2))
         return
