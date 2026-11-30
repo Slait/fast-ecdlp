@@ -142,11 +142,11 @@ Thus support of H is sufficient for support of the actual zero divisor. The norm
 
 The test harness now checks both directions.
 
-**Forward direction:** for 3,971 random signed degree-4 divisors on E/F_163 and E/F_127, construct the normalized Pell–Abel pair A,B, compute the full norm K, and verify
+**Forward direction:** for 3,972 random signed degree-4 divisors on E/F_163 and E/F_127, construct the normalized Pell–Abel pair A,B, compute the full norm K, and verify
 \[
 K(T)=-(T-u^3)\prod_{P\in D}(T-x(P)^3).
 \]
-All 3,971 identities and signed branch decodes pass, including 223 target-x collisions.
+All 3,972 identities and signed branch decodes pass, including 248 target-x collisions.
 
 **Converse direction:** sample random normalized A,B satisfying the boundary. For each, compute H from the full norm and accept only if \(H\mid F_T^4\). For every accepted pair, enumerate the six points over each selected orbit, compute local zero orders of \(\psi\), subtract the fixed -R zero, and verify:
 - the remaining zero divisor has degree four;
@@ -155,8 +155,8 @@ All 3,971 identities and signed branch decodes pass, including 223 target-x coll
 
 | Field | Random normalized A,B trials | Accepted by full norm | Invalid accepted witnesses |
 |---|---:|---:|---:|
-| E/F_163, Y0=80 | 100,000 | 794 | 0 |
-| E/F_127, Y0=60 | 60,000 | 427 | 0 |
+| E/F_163, Y0=80 | 100,000 | 840 | 0 |
+| E/F_127, Y0=60 | 60,000 | 360 | 0 |
 
 These are finite checks of the converse, not a replacement for the proof above. The accepted pairs are exactly the toy target witnesses in the tested sample.
 
@@ -212,3 +212,15 @@ GitHub branch w-hash-pd2-sorted-closure:
 GitHub branch w-hash-pd2-sorted-closure:
 - report commit: 824d42e03a4dc6259d66e8421cbad24e54cf7065
 - extended test harness commit: 208388fba57b8afbc139fb907fc292fe9ea05677
+
+
+## 8. Independent CI rerun (2026-11-30)
+
+The corrected branch harness was run in GitHub Actions together with the Cycle 15 Jacobian referee. Both Cycle 12/14 toy-field jobs passed:
+- F_163: 1,986 Pell–Abel trials, 129 target-x collisions, 100,000 converse coefficient trials, 840 accepted full-norm candidates, zero invalid witnesses.
+- F_127: 1,986 Pell–Abel trials, 119 target-x collisions, 60,000 converse coefficient trials, 360 accepted full-norm candidates, zero invalid witnesses.
+- Combined: 3,972 exact signed-divisor decodes and 248 target-x collisions, zero norm/support/branch-decoder failures.
+
+The earlier report's 3,971 / 223 and converse-hit figures were stale relative to the committed harness; the values above are the current reproducible CI output.
+
+Workflow run: https://github.com/Slait/fast-ecdlp/actions/runs/46386623984
