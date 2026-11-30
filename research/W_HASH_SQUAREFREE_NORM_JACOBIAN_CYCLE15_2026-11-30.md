@@ -190,3 +190,12 @@ Full rank proves local isolation, not efficient global enumeration. A generic BÃ
 The next step is now sharply specified: construct a **global elimination/contraction algorithm for the squarefree norm image** that uses the 23-dimensional parameterization and the factorized orbit polynomial \(F_T\), while avoiding explicit enumeration of 24-orbit subsets. Any proposal must report its actual separator/state dimension and finite cost before implementation. The one-orbit A2 counter remains only a local correction module; it does not solve the distinct-orbit join.
 
 Reproducible referee: research/test_w_hash_norm_jacobian_rank_cycle15.py.
+
+
+## 7. Reproducibility and CI
+
+- Report commit: 15ed75d445cbe140b48bdae8ffc9276c3fdfc7b7
+- Referee script commit: a2b943fd7c8dd82596610368ee055a47d35ccb32
+- Workflow commit: 45baca2aed81a3b34d1e07004d8eb25ba2b33c7b
+- CI run: https://github.com/Slait/fast-ecdlp/actions/runs/46386623984
+- CI result: PASS (Cycle 15 Jacobian test, Cycle 12/14 on F_163, Cycle 12/14 on F_127).
