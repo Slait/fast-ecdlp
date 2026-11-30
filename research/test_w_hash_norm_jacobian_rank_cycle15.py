@@ -436,7 +436,7 @@ def build_fixture():
         t: sorted((x, y) for x, y in base if pow(x, 3, P) == t)
         for t in orbit_set
     }
-    assert len(curve_points) == 1029
+    assert len(curve_points) + 1 == 1029  # include the point at infinity
     assert len(base) == 414
     assert len({x for x, _y in base}) == 207
     assert len(orbit_set) == 69
