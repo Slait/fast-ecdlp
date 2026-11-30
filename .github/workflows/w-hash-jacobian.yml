@@ -1,0 +1,24 @@
+name: W-HASH norm Jacobian referee
+
+on:
+  push:
+    branches: [w-hash-pd2-sorted-closure]
+    paths:
+      - research/test_w_hash_norm_jacobian_rank_cycle15.py
+      - .github/workflows/w-hash-jacobian.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  referee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run exact finite-field Jacobian referee
+        run: python research/test_w_hash_norm_jacobian_rank_cycle15.py
