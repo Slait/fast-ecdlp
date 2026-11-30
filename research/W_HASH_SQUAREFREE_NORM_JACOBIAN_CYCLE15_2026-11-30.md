@@ -185,6 +185,40 @@ These are exact finite-field checks over a toy curve. They do not measure secp25
 
 Full rank proves local isolation, not efficient global enumeration. A generic Bézout/Groebner bound from the high-degree remainder equations is far above the required budget and is not a solution. No production solve change or BSGS/Kangaroo speedup is claimed.
 
+## 7. New global-elimination candidate: implicit hypersurface of the norm map
+
+The rank theorem gives more than local isolation. Let
+\[
+\Phi_R:\mathbb A^{23}\longrightarrow\mathbb A^{24},\qquad
+\theta\longmapsto\operatorname{coefficients}(H_\theta).
+\]
+Every coefficient of \(H_\theta\) has total degree at most six in \(\theta\): the quadratic x-norm is degree two in A,B, and the cubic relative norm is degree three in its coefficients. At a generic squarefree witness, \(d\Phi_R\) has rank 23. Therefore the Zariski closure of the image has dimension 23 in 24-space and is an irreducible hypersurface
+\[
+\mathcal V_R=\{c\in\mathbb A^{24}:P_R(c)=0\}.
+\]
+A standard degree-of-image bound gives the crude estimate
+\[
+\deg P_R\le6^{23}
+=789\,730\,223\,053\,602\,816
+\approx2^{59.454}.
+\]
+This is a degree bound, **not** a runtime bound. It is also far above the per-query \(2^{25.18}\) budget if one simply expands or evaluates the implicit polynomial naively.
+
+The equivalent global search problem is now:
+\[
+\text{find a degree-24 divisor }H\mid F_T
+\quad\text{such that}\quad P_R(\operatorname{coeffs}H)=0.
+\]
+There are \(\binom{3607}{24}\) squarefree divisors, so evaluating P_R one divisor at a time is still hopeless. The only potentially useful route is a compact straight-line/determinantal representation of P_R (e.g. a saturated multivariate resultant/Chow form) whose restriction to the factorized divisor set can be contracted without enumerating those divisors.
+
+This is a concrete candidate for the missing joint operator:
+1. derive the exact saturated implicit resultant for \(\Phi_R\), including its projective base locus;
+2. prove its degree and a compact representation size;
+3. contract that representation against \(F_T\)'s linear factors with a separator/state dimension independent of \(\binom{3607}{24}\);
+4. charge all 361 prefix queries and all setup/memory costs.
+
+No such compact contraction is known or proved yet. If the implicit form necessarily expands to \(\Omega(6^{23})\) data or the divisor intersection still requires explicit subset enumeration, this route fails the W=2^140 budget and must be stopped. The degree bound alone is not a speedup.
+
 ## 6. Next research operation
 
 The next step is now sharply specified: construct a **global elimination/contraction algorithm for the squarefree norm image** that uses the 23-dimensional parameterization and the factorized orbit polynomial \(F_T\), while avoiding explicit enumeration of 24-orbit subsets. Any proposal must report its actual separator/state dimension and finite cost before implementation. The one-orbit A2 counter remains only a local correction module; it does not solve the distinct-orbit join.
@@ -192,7 +226,7 @@ The next step is now sharply specified: construct a **global elimination/contrac
 Reproducible referee: research/test_w_hash_norm_jacobian_rank_cycle15.py.
 
 
-## 7. Reproducibility and CI
+## 8. Reproducibility and CI
 
 - Report commit: 15ed75d445cbe140b48bdae8ffc9276c3fdfc7b7
 - Referee script commit: a2b943fd7c8dd82596610368ee055a47d35ccb32
