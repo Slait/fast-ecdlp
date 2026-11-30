@@ -22,3 +22,10 @@ jobs:
           python-version: "3.12"
       - name: Run exact finite-field Jacobian referee
         run: python research/test_w_hash_norm_jacobian_rank_cycle15.py
+      - name: Run Cycle 12/14 Pell-Abel referee on F_163
+        run: python research/test_w_hash_yhash_pell_abel.py
+      - name: Run Cycle 12/14 Pell-Abel referee on F_127
+        env:
+          W_HASH_TEST_P: "127"
+          W_HASH_TEST_Y: "60"
+        run: python research/test_w_hash_yhash_pell_abel.py
