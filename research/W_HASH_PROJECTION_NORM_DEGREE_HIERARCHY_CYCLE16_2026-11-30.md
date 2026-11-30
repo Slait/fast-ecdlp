@@ -124,6 +124,12 @@ The theorem shows that the target-sum condition on a degree-24 x-support polynom
 - Do not treat x-, y-, and T-norms as independent low-rank constraints: they are norm-transitive projections of the same (\psi). Combining them does not create three independent pieces of branch information.
 - Keep the local CM/A2 counter for repeated-orbit corrections and the exact Generic-order weight (W_\pi(D)).
 
+### Rationality and the neutral endpoint
+
+For the squarefree support case actually used by the sorted x-seed table, every root (x_i) of (G_X\mid F_X) is in \(\mathbb F_p\), and the factor-base construction certifies that both points above it are rational. Thus any geometric preimage divisor consists entirely of \(\mathbb F_p\)-rational points. Its one-dimensional Riemann–Roch space descends to \(\mathbb F_p\), so the projective preimage can be represented by coefficients in \(\mathbb F_p\). This removes an extension-field-only false-positive concern for split support; it does not remove multiple rational preimages.
+
+The theorem explicitly excludes \(R=O\). In that case the target point is the pole, its stabilizer is all of \(\Gamma\), and the evaluation boundary \(\psi(-R)=0\) is not the correct condition. The neutral target needs the separate O-local leading-coefficient/jet row already identified in the AG audit. Interval instances with \(Q_A=O\) must take that branch rather than silently applying the nonzero-target theorem.
+
 ## 5. Important multiplicity and cost limitations
 
 Generic one-to-one does **not** imply one-to-one on every finite factor-base divisor. Exceptional x-support polynomials may have multiple sign assignments summing to (R). For exact CountHash, the solver must distinguish:
