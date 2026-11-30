@@ -223,3 +223,65 @@ New deduction: the image curve in \(\mathbb P^1\times\mathbb P^1\), if irreducib
 For a fixed rational expression \(A(U,V)/B(U,V)\) of bidegree at most (D,D) in the adjacent HASH pair that returns every offset on an interval of width W, the pole-divisor argument gives \(D\ge(W-1)/1128\). Thus log2 D >=56.8604 for W=2^67 and >=129.8604 for W=2^140. This rules out a fixed low-degree rational/Padé index decoder in the pair, not target-dependent or general combinatorial methods.
 
 Next bounded question: derive and cost the induced translation/jump map on the HASH image; stop if it merely reconstructs P, adds G, and re-encodes at higher cost.
+
+
+## 2026-11-30 Cycle 8 — stop HASH-only jumps; pivot to target-dependent CountHash
+
+Detailed report: [research/W_HASH_JUMP_INDEX_DECODER_CYCLE8_2026-11-30.md](research/W_HASH_JUMP_INDEX_DECODER_CYCLE8_2026-11-30.md).
+
+The HASH coordinate/jump route was stopped as an acceleration path: the reported HASH transition costs about 3x a prepared-point addition and the pair jump about 6x; a birational coordinate change preserves the elliptic-curve orbit index. The viable target is a target-dependent fiber/decomposition counter. The required W=2^140 per-index-query ceiling is 2^25.18 group-operation equivalents for 361 prefix calls; the full-bit path's earlier ceiling is 2^21.08. No finite counter at either ceiling exists yet.
+
+## 2026-11-30 Cycles 9–11 — global CM join, support correction, and effective norm
+
+- Cycle 9 global orbit join: [research/W_HASH_CM_ORBIT_GLOBAL_JOIN_CYCLE9_2026-11-30.md](research/W_HASH_CM_ORBIT_GLOBAL_JOIN_CYCLE9_2026-11-30.md).
+- Cycle 10 rank/support erratum: [research/W_HASH_CM_ORBIT_RANK_AND_SIGN_SUPPORT_ERRATUM_CYCLE10_2026-11-30.md](research/W_HASH_CM_ORBIT_RANK_AND_SIGN_SUPPORT_ERRATUM_CYCLE10_2026-11-30.md).
+- Cycle 11 field-norm/effective-divisor audit: [research/W_HASH_EFFECTIVE_NORM_VS_FIELD_NORM_CYCLE11_2026-11-30.md](research/W_HASH_EFFECTIVE_NORM_VS_FIELD_NORM_CYCLE11_2026-11-30.md).
+
+The one-orbit A2-lattice counter is a useful local module, but its reported 1,794 terminal states do not compress the independent multi-orbit join: the observed sum-space ranks grow 6, 36, 216, 1,296. The distinct-orbit sector is about 93.8% under the uniform 24-subset baseline. Explicit 12+12 lists remain above the √n exponent. The earlier generic field-norm test was not sufficient for effective support; the later full Riemann–Roch construction fixes this by restricting psi to L(25O) with no finite poles.
+
+## 2026-11-30 Cycles 12–14 — y-HASH Pell–Abel hybrid and exact full-norm Boolean
+
+- Cycle 12: [research/W_HASH_YHASH_QUADRATIC_PELL_ABEL_HYBRID_CYCLE12_2026-11-30.md](research/W_HASH_YHASH_QUADRATIC_PELL_ABEL_HYBRID_CYCLE12_2026-11-30.md).
+- Cycle 13: [research/W_HASH_YHASH_ORBIT_SUPPORT_COMPRESSION_CYCLE13_2026-11-30.md](research/W_HASH_YHASH_ORBIT_SUPPORT_COMPRESSION_CYCLE13_2026-11-30.md).
+- Cycle 14: [research/W_HASH_FULL_RIEMANN_ROCH_NORM_BOOLEAN_CYCLE14_2026-11-30.md](research/W_HASH_FULL_RIEMANN_ROCH_NORM_BOOLEAN_CYCLE14_2026-11-30.md).
+
+The quadratic x-Pell–Abel norm works with the sign-closed y-HASH base. The CM support polynomial compresses exactly from the x-seed degree (~10,821) to the orbit-label degree (~3,607). The normalized full Riemann–Roch norm gives an exact target-only witness predicate:
+\[
+\psi=A(X)+B(X)Y\in L(25O),\quad
+A(u)-vB(u)=0,\quad
+H(T)\mid F_T(T)^{24}.
+\]
+This predicate is a correct certificate for a degree-24 divisor supported on the y-HASH base and summing to R. It is not a search algorithm. The 23-dimensional coefficient space has about p^23 points; random coefficient sampling is hopeless. The target-only solver and restricted CountHash remain OPEN.
+
+Independent CI rerun of the Cycle 12/14 toy harness passed:
+- F_163: 1,986 Pell–Abel trials; 129 target-x collisions; 100,000 converse coefficient trials; 840 accepted candidates; zero invalid witnesses.
+- F_127: 1,986 Pell–Abel trials; 119 target-x collisions; 60,000 converse coefficient trials; 360 accepted candidates; zero invalid witnesses.
+Combined: 3,972 exact signed-divisor decodes, including 248 target-x collisions. Older report counts 3,971 / 223 and converse-hit totals were stale and have been corrected.
+
+## 2026-11-30 Cycle 15 — squarefree norm Jacobian rank proved
+
+Detailed report: [research/W_HASH_SQUAREFREE_NORM_JACOBIAN_CYCLE15_2026-11-30.md](research/W_HASH_SQUAREFREE_NORM_JACOBIAN_CYCLE15_2026-11-30.md). Referee: [research/test_w_hash_norm_jacobian_rank_cycle15.py](research/test_w_hash_norm_jacobian_rank_cycle15.py).
+
+For the dominant squarefree 24-distinct-orbit sector, the 24 equations
+\[
+F_T(T)\bmod H_\theta(T)=0
+\]
+in the 23 normalized Riemann–Roch parameters have Jacobian rank exactly 23 at every generic witness satisfying the stated simple-zero/unramified conditions. The proof uses injectivity of the tangent evaluation map (24 divisor zeros plus the fixed target zero versus pole degree at most 24), then the root-motion map and the invertibility of multiplication by \(Q=F_T/H\) modulo H.
+
+The independent F_1009 referee built 69 complete six-point CM fibers and checked 30 planted 24-distinct-orbit witnesses:
+- rank(dH/dtheta)=23 in 30/30;
+- rank(d(F_T mod H)/dtheta)=23 in 30/30;
+- forward-mode AD matched the independent root-motion derivative in 30/30;
+- the remainder derivative identity passed in 30/30.
+
+GitHub Actions run [46386623984](https://github.com/Slait/fast-ecdlp/actions/runs/46386623984) passed the Cycle 15 test and both Cycle 12/14 toy tests.
+
+**What is now closed:** the local Jacobian-rank lemma requested in Cycle 10, and the exact toy certificate/decode referees.
+
+**What is still open and decisive:**
+1. A global solver for the isolated squarefree roots without enumerating \(\binom{3607}{24}\) orbit subsets or \(6^{24}\) branch assignments.
+2. A target-only restricted CountHash with the original sequential Generic semantics, all repeated-orbit cases, exact \(W_\pi(D)\), and prefix extraction.
+3. A finite bit/time/memory proof below 2^25.18 group-operation equivalents per index-prefix count call for W=2^140, charging all 361 calls, setup, retries, matrix costs, and final verification.
+4. A separate W=2^67 improvement. The current 3.27e10 target-attempt baseline exceeds the 0.38*sqrt(W)=4.616e9 BSGS reference.
+
+No production solve change and no BSGS/Kangaroo speedup are claimed. The current W status remains OPEN at the global CountHash/search stage.
