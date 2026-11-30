@@ -276,6 +276,8 @@ The independent F_1009 referee built 69 complete six-point CM fibers and checked
 
 GitHub Actions run [46386623984](https://github.com/Slait/fast-ecdlp/actions/runs/46386623984) passed the Cycle 15 test and both Cycle 12/14 toy tests.
 
+The rank result also shows that the coefficient map \(\theta\mapsto H_\theta\) has 23-dimensional image in 24 coefficient coordinates, hence an implicit norm-image hypersurface \(P_R(H)=0\). Since each H coefficient has degree at most six in theta, the crude degree-of-image bound is \(6^{23}\approx2^{59.45}\) (degree, not runtime). A candidate global operator is a saturated resultant/Chow-form representation of \(P_R\), contracted against the factorized divisor set of \(F_T\) without enumerating \(\binom{3607}{24}\) divisors. This is only a research direction: projective base-locus, compact representation size, divisor contraction, and the \(2^{25.18}\) per-query cost remain unproved.
+
 **What is now closed:** the local Jacobian-rank lemma requested in Cycle 10, and the exact toy certificate/decode referees.
 
 **What is still open and decisive:**
